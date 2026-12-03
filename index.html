@@ -1,0 +1,2706 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1941d4">
+
+  <!-- Progressive Web App Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NEXUS">
+  <link rel="apple-touch-icon" href="https://upload.wikimedia.org/wikipedia/commons/c/c2/V_icon.png">
+  <link rel="manifest" href='data:application/manifest+json,{"name":"NEXUS Dashboard","short_name":"Vertix","display":"standalone","background_color":"#f2f5fc","theme_color":"#1941d4"}'>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- External Libraries -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* ============ DESIGN TOKENS: Royal Blue + White ============ */
+    :root {
+      --brand-1: #1941d4;
+      --brand-2: #3d6bf2;
+      --bg: #f2f5fc;
+      --glow: rgba(35, 73, 214, 0.10);
+      --glow-2: rgba(79, 123, 255, 0.07);
+      --surface: #ffffff;
+      --surface-2: #f6f8fe;
+      --border: #e1e7f5;
+      --text: #0b1437;
+      --text-2: #44506f;
+      --text-3: #8591ad;
+      --accent: #2349d6;
+      --accent-2: #4f7bff;
+      --accent-soft: rgba(35, 73, 214, 0.09);
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #3b82f6;
+      --shadow-sm: 0 1px 2px rgba(11, 20, 55, 0.04), 0 1px 3px rgba(11, 20, 55, 0.04);
+      --shadow-md: 0 6px 16px rgba(11, 20, 55, 0.07), 0 2px 4px rgba(11, 20, 55, 0.04);
+      --shadow-lg: 0 24px 48px -14px rgba(11, 20, 55, 0.22);
+      --r-sm: 10px;
+      --r-md: 14px;
+      --r-lg: 20px;
+      --header-h: 64px;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    [data-theme="dark"] {
+      --brand-1: #2a54e6;
+      --brand-2: #4a7bff;
+      --bg: #060c20;
+      --glow: rgba(74, 123, 255, 0.14);
+      --glow-2: rgba(35, 73, 214, 0.12);
+      --surface: #0e1733;
+      --surface-2: #0a1229;
+      --border: #1b2a52;
+      --text: #eef3ff;
+      --text-2: #a8b6d8;
+      --text-3: #6b7ba3;
+      --accent: #7aa2ff;
+      --accent-2: #a6c0ff;
+      --accent-soft: rgba(122, 162, 255, 0.14);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-size: 14px;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color .3s ease, color .3s ease;
+    }
+    h1, h2, h3, .display { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+    button { font-family: inherit; }
+    svg { display: block; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-3); background-clip: content-box; border: 2px solid transparent; }
+
+    /* ============ ROLE & AUTH VISIBILITY ============
+       admin-only : admin
+       staff-only : admin, RM, OM  (hidden for the standard "user" login) */
+    body:not([data-role="admin"]) .admin-only { display: none !important; }
+    body[data-role="user"] .staff-only { display: none !important; }
+    .dashboard-only { display: none; }
+    body.authed .dashboard-only { display: flex; }
+    body:not(.authed) .top-header { display: none; }
+    body:not(.authed) #dashboard { display: none; }
+    body.authed #login-screen { display: none; }
+    body.authed #dashboard { display: flex; }
+
+    /* ============ FOCUS & ACCESSIBILITY ============ */
+    :focus { outline: none; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+    .seg-btn:focus-visible { outline-offset: -2px; border-radius: 999px; }
+    .skip-link { position: absolute; left: 12px; top: -60px; z-index: 99999; padding: 10px 16px; border-radius: 10px; background: var(--brand-1); color: #fff; font-weight: 700; text-decoration: none; transition: top .2s; }
+    .skip-link:focus { top: 12px; outline-color: #fff; }
+
+    /* Keyboard shortcut sheet */
+    .kbd-overlay { position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(6,12,32,.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+    .kbd-overlay.show { display: flex; }
+    .kbd-card { width: min(440px, 100%); background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 24px; box-shadow: var(--shadow-lg); animation: fadeInUp .35s var(--ease); }
+    .kbd-card h3 { margin: 0 0 4px; font-size: 18px; font-weight: 800; letter-spacing: -.3px; }
+    .kbd-card .card-sub { margin-bottom: 16px; }
+    .kbd-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text-2); }
+    .kbd-row:last-of-type { border-bottom: none; }
+    .kbd-row kbd { font-family: inherit; font-size: 11.5px; font-weight: 700; min-width: 26px; text-align: center; padding: 3px 8px; border-radius: 7px; border: 1px solid var(--border); border-bottom-width: 2px; background: var(--surface-2); color: var(--text); margin-left: 4px; }
+
+    /* ============ ANIMATION ============ */
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes float1 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(60px,-40px) scale(1.15); } }
+    @keyframes float2 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-70px,50px) scale(1.2); } }
+    @keyframes float3 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(40px,60px) scale(0.9); } }
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,.5); } 70% { box-shadow: 0 0 0 7px rgba(16,185,129,0); } 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); } }
+    @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+    .animate-item { opacity: 0; animation: fadeInUp .65s var(--ease) forwards; animation-delay: var(--d, 0s); }
+    .spin-animation { animation: spin 1s linear infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      .animate-item { opacity: 1; }
+    }
+
+    /* ============ LOGIN ============ */
+    #login-screen {
+      flex: 1; position: relative; display: flex; align-items: center; justify-content: center;
+      padding: 24px; overflow: hidden; color: #0b1437;
+      background:
+        radial-gradient(900px 500px at 12% -10%, rgba(35,73,214,.16), transparent 60%),
+        radial-gradient(800px 500px at 100% 110%, rgba(79,123,255,.18), transparent 60%),
+        #f5f8ff;
+    }
+    .login-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .login-bg i { position: absolute; border-radius: 50%; border: 1px solid rgba(35,73,214,.12); }
+    .login-bg i:nth-child(1) { width: 640px; height: 640px; top: -260px; right: -180px; animation: float1 24s ease-in-out infinite; }
+    .login-bg i:nth-child(2) { width: 460px; height: 460px; bottom: -200px; left: -140px; animation: float2 28s ease-in-out infinite; }
+    .login-shell {
+      position: relative; z-index: 2; width: min(1000px, 100%); min-height: 560px;
+      display: grid; grid-template-columns: 1.05fr 1fr;
+      border-radius: 28px; overflow: hidden; background: #fff;
+      border: 1px solid #e1e7f5;
+      box-shadow: 0 50px 90px -30px rgba(31,68,204,.45), 0 8px 24px rgba(11,20,55,.06);
+      animation: fadeInUp .8s var(--ease);
+    }
+    .login-hero {
+      position: relative; overflow: hidden; padding: 44px; color: #fff;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 28px;
+      background: linear-gradient(155deg, #14298f 0%, #1941d4 48%, #3d6bf2 100%);
+    }
+    .login-hero::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background-image: radial-gradient(rgba(255,255,255,.16) 1px, transparent 1px); background-size: 24px 24px;
+      mask-image: linear-gradient(160deg, #000 0%, transparent 70%); -webkit-mask-image: linear-gradient(160deg, #000 0%, transparent 70%);
+    }
+    .login-hero::after {
+      content: ""; position: absolute; width: 420px; height: 420px; right: -140px; bottom: -160px; border-radius: 50%; pointer-events: none;
+      background: radial-gradient(circle, rgba(255,255,255,.22), transparent 68%);
+    }
+    .login-hero > * { position: relative; z-index: 1; }
+    .login-hero .display { font-size: 36px; line-height: 1.12; font-weight: 800; letter-spacing: -1px; margin: 0 0 14px; }
+    .login-hero p { margin: 0; color: rgba(255,255,255,.8); font-size: 15px; line-height: 1.6; max-width: 370px; }
+    .hero-preview { display: flex; gap: 12px; align-items: stretch; }
+    .hp-card { border-radius: 16px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding: 14px 16px; }
+    .hp-main { display: flex; align-items: center; gap: 12px; flex: 1; }
+    .hp-ring { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #fff;
+      background: conic-gradient(#fff 0 78%, rgba(255,255,255,.25) 78% 100%); position: relative; }
+    .hp-ring::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: #2447c9; }
+    .hp-ring svg { position: relative; }
+    .hp-label { font-size: 11px; font-weight: 600; color: rgba(255,255,255,.75); }
+    .hp-val { font-size: 14px; font-weight: 800; margin-top: 2px; }
+    .hp-bars { display: flex; align-items: flex-end; gap: 6px; width: 120px; height: 72px; }
+    .hp-bars i { flex: 1; border-radius: 5px 5px 2px 2px; background: rgba(255,255,255,.4); }
+    .hp-bars i:last-child { background: #fff; }
+    .hero-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hero-chips span { font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); color: #fff; }
+    .login-form-wrap { background: #fff; padding: 48px 44px; display: flex; flex-direction: column; justify-content: center; color: #0b1437; }
+    .login-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+    .brand-logo {
+      width: 36px; height: 36px; border-radius: 11px; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--brand-1), var(--brand-2));
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 18px;
+      box-shadow: 0 6px 16px rgba(35,73,214,.35);
+    }
+    .brand-logo.light { background: #fff; color: #1941d4; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+    .brand-name { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -.4px; }
+    .login-form-wrap h2 { margin: 0 0 6px; font-size: 27px; font-weight: 800; letter-spacing: -.7px; }
+    .login-form-wrap .sub { margin: 0 0 26px; color: #5b6788; font-size: 14px; }
+    .field { position: relative; margin-bottom: 14px; }
+    .field > .lead-ic { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #8591ad; pointer-events: none; transition: color .2s; }
+    .field:focus-within > .lead-ic { color: var(--brand-1); }
+    .field input {
+      width: 100%; height: 52px; padding: 0 44px 0 44px;
+      border: 1.5px solid #dbe3f5; border-radius: 12px; background: #f9fbff; color: #0b1437;
+      font-family: inherit; font-size: 15px; outline: none; transition: border-color .2s, box-shadow .2s, background .2s;
+    }
+    .field input:focus { border-color: var(--brand-1); background: #fff; box-shadow: 0 0 0 4px rgba(35,73,214,.14); }
+    .field .eye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: none; background: transparent; color: #8591ad; cursor: pointer; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .field .eye:hover { background: #eef2fc; color: #44506f; }
+    .btn-primary {
+      width: 100%; height: 52px; margin-top: 8px; border: none; border-radius: 12px; cursor: pointer;
+      background: linear-gradient(135deg, var(--brand-1), var(--brand-2)); color: #fff;
+      font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px;
+      box-shadow: 0 12px 26px -8px rgba(35,73,214,.6);
+      transition: transform .2s var(--ease), box-shadow .2s, filter .2s;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -8px rgba(35,73,214,.65); filter: brightness(1.05); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { opacity: .75; cursor: progress; transform: none; }
+    .btn-primary.sm { width: auto; height: 38px; margin: 0; padding: 0 16px; font-size: 13px; border-radius: 10px; box-shadow: 0 8px 18px -8px rgba(35,73,214,.6); }
+    #error-message { min-height: 22px; margin-top: 14px; font-size: 13px; font-weight: 600; color: #dc2626; text-align: center; }
+    .login-foot { margin-top: 22px; text-align: center; font-size: 11px; color: #8591ad; font-weight: 600; letter-spacing: .4px; }
+    .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; }
+    .spinner.dark { border-color: rgba(35,73,214,.2); border-top-color: var(--brand-1); }
+
+    /* ============ HEADER ============ */
+    .top-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      height: var(--header-h); padding: 0 20px;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      z-index: 20; flex-shrink: 0;
+    }
+    .brand-section { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+    .brand-section .brand-name { color: var(--text); line-height: 1; }
+    .brand-section .edition { font-size: 9px; letter-spacing: 1.2px; color: var(--text-3); font-weight: 700; margin-top: 3px; }
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text-2); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .25s var(--ease); flex-shrink: 0;
+    }
+    .icon-btn:hover { background: var(--accent-soft); color: var(--accent); border-color: transparent; transform: translateY(-1px); }
+    #menu-btn { display: none; }
+
+    .seg {
+      display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      overflow-x: auto; max-width: 100%; scrollbar-width: none; min-width: 0;
+    }
+    .seg::-webkit-scrollbar { display: none; }
+    .seg-btn {
+      border: none; background: transparent; color: var(--text-2);
+      font-size: 13px; font-weight: 600; padding: 8px 16px; border-radius: 999px;
+      cursor: pointer; white-space: nowrap; transition: all .25s var(--ease);
+    }
+    .seg-btn:hover { color: var(--text); background: var(--accent-soft); }
+    .seg-btn.active { background: linear-gradient(135deg, var(--brand-1), var(--brand-2)); color: #fff; box-shadow: 0 8px 18px -8px rgba(35,73,214,.7); }
+    .seg-btn.active:hover { background: linear-gradient(135deg, var(--brand-1), var(--brand-2)); }
+    .tab-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 8px; vertical-align: 1px; background: var(--text-3); opacity: .55; }
+    .tab-dot.good { background: var(--success); opacity: 1; }
+    .tab-dot.warn { background: var(--warning); opacity: 1; }
+    .tab-dot.bad { background: var(--danger); opacity: 1; }
+    .seg-btn.active .tab-dot { box-shadow: 0 0 0 2px rgba(255,255,255,.9); }
+    .horizontal-nav { flex: 1; min-width: 0; justify-content: center; }
+
+    .header-controls { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .profile-card { align-items: center; gap: 10px; padding: 4px 14px 4px 4px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); }
+    .avatar { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, var(--brand-1), var(--brand-2)); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 11px; }
+    .profile-name { font-weight: 700; font-size: 12px; line-height: 1.2; }
+    .profile-role { color: var(--text-3); font-size: 10px; font-weight: 500; }
+
+    /* ============ LAYOUT ============ */
+    #dashboard { flex: 1; min-height: 0; position: relative; }
+    .left-sidebar {
+      width: 260px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 18px 14px; overflow-y: auto; z-index: 15; transition: transform .35s var(--ease);
+    }
+    .nav-group { display: flex; flex-direction: column; gap: 4px; }
+    .nav-section-title { font-size: 10.5px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 1px; margin: 18px 0 6px 12px; }
+    .sidebar-btn {
+      position: relative; width: 100%; display: flex; align-items: center; gap: 12px;
+      padding: 11px 12px; border-radius: 12px; border: none; background: transparent;
+      color: var(--text-2); font-size: 13.5px; font-weight: 500; text-align: left; cursor: pointer;
+      transition: all .25s var(--ease);
+    }
+    .sidebar-btn .ico { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: var(--surface-2); border: 1px solid var(--border); transition: all .25s var(--ease); flex-shrink: 0; }
+    .sidebar-btn:hover { background: var(--surface-2); color: var(--text); }
+    .sidebar-btn:hover .ico { color: var(--accent); }
+    .sidebar-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+    .sidebar-btn.active::before { content: ""; position: absolute; left: -14px; top: 9px; bottom: 9px; width: 4px; border-radius: 0 4px 4px 0; background: linear-gradient(180deg, var(--brand-1), var(--brand-2)); }
+    .sidebar-btn.active .ico { background: linear-gradient(135deg, var(--brand-1), var(--brand-2)); color: #fff; border-color: transparent; box-shadow: 0 6px 14px -4px rgba(35,73,214,.5); }
+    .sidebar-foot { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .kbd-hint { margin-left: auto; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-3); }
+    .sidebar-foot .ver { text-align: center; font-size: 10px; color: var(--text-3); margin-top: 10px; font-weight: 600; letter-spacing: .5px; }
+    .scrim { display: none; position: fixed; inset: var(--header-h) 0 0 0; background: rgba(2,6,23,.5); z-index: 14; opacity: 0; transition: opacity .3s; }
+
+    .main-workspace {
+      flex: 1; min-width: 0; padding: 28px 32px 40px; overflow-y: auto; position: relative;
+      background:
+        radial-gradient(900px 420px at 90% -8%, var(--glow), transparent 60%),
+        radial-gradient(700px 380px at -5% 12%, var(--glow-2), transparent 60%),
+        var(--bg);
+    }
+    #home-view { display: block; max-width: 1500px; margin: 0 auto; }
+    .page-head {
+      position: relative; overflow: hidden; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+      margin-bottom: 20px; padding: 26px 30px; border-radius: 22px; color: #fff;
+      background: linear-gradient(120deg, #14298f 0%, #1941d4 52%, #4a7bff 100%);
+      box-shadow: 0 26px 44px -24px rgba(35,73,214,.7);
+    }
+    .page-head::before { content: ""; position: absolute; right: -70px; top: -110px; width: 340px; height: 340px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255,255,255,.24), transparent 68%); }
+    .page-head::after { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(rgba(255,255,255,.15) 1px, transparent 1px); background-size: 22px 22px; -webkit-mask-image: linear-gradient(100deg, transparent 35%, #000); mask-image: linear-gradient(100deg, transparent 35%, #000); }
+    .page-head > * { position: relative; z-index: 1; }
+    .greeting-header { margin: 0 0 6px; font-size: 30px; font-weight: 800; letter-spacing: -.9px; color: #fff; }
+    .greeting-subtitle { margin: 0; color: rgba(255,255,255,.84); font-size: 14px; line-height: 1.7; }
+    .head-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .month-filter-wrap {
+      display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; height: 36px; border-radius: 999px;
+      background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.32); color: #fff;
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      transition: background .2s, border-color .2s;
+    }
+    .month-filter-wrap:hover, .month-filter-wrap:focus-within { background: rgba(255,255,255,.24); border-color: rgba(255,255,255,.55); }
+    .month-filter-wrap.plain { background: var(--surface-2); border-color: var(--border); color: var(--text); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .month-filter-wrap.plain:hover, .month-filter-wrap.plain:focus-within { background: var(--accent-soft); border-color: var(--accent); }
+    .month-select {
+      border: none; background: transparent; color: #fff; font-family: inherit; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; outline: none; padding-right: 4px;
+    }
+    .month-filter-wrap.plain .month-select { color: var(--text); }
+    .month-select option { color: #0b1437; background: #fff; }
+    .live-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; height: 36px; border-radius: 999px; background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.3); font-size: 12px; font-weight: 600; color: #fff; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; animation: pulse 2s infinite; }
+    .view-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; padding: 3px 11px; border-radius: 999px; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.32); color: #fff; margin-left: 10px; vertical-align: middle; letter-spacing: .3px; }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 22px; box-shadow: var(--shadow-sm); transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .3s; }
+    .card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+    .card.still:hover { transform: none; box-shadow: var(--shadow-sm); }
+    .card-title { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -.2px; }
+    .card-sub { margin: 3px 0 0; font-size: 12px; color: var(--text-3); }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+
+    /* AI insight */
+    .ai-summary-box {
+      position: relative; display: flex; gap: 14px; align-items: flex-start;
+      padding: 16px 20px; border-radius: var(--r-md); margin-bottom: 20px;
+      background: linear-gradient(135deg, rgba(35,73,214,.08), rgba(79,123,255,.05));
+      border: 1px solid rgba(35,73,214,.2);
+    }
+    .ai-ic { width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--brand-1), var(--brand-2)); color: #fff; box-shadow: 0 6px 14px -4px rgba(35,73,214,.5); }
+    .ai-summary-box strong { display: block; font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; font-weight: 800; }
+    .ai-summary-box span { font-size: 13.5px; line-height: 1.6; color: var(--text); }
+
+    /* KPIs */
+    .kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+    .kpi { padding: 18px 20px; }
+    .kpi-top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .kpi-icon { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ic-blue { background: rgba(59,130,246,.12); color: var(--info); }
+    .ic-green { background: rgba(16,185,129,.12); color: var(--success); }
+    .ic-teal { background: rgba(14,165,233,.13); color: #0ea5e9; }
+    .ic-red { background: rgba(239,68,68,.12); color: var(--danger); }
+    .kpi-label { font-size: 12px; font-weight: 600; color: var(--text-2); line-height: 1.3; }
+    .kpi-value { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 34px; font-weight: 800; letter-spacing: -1.2px; line-height: 1; font-variant-numeric: tabular-nums; }
+    .kpi-sub { margin-top: 10px; font-size: 11.5px; font-weight: 600; color: var(--text-3); }
+    .kpi.hot { background: linear-gradient(135deg, var(--brand-1), var(--brand-2)); border-color: transparent; color: #fff; box-shadow: 0 18px 32px -14px rgba(35,73,214,.65); }
+    .kpi.hot .kpi-label, .kpi.hot .kpi-sub { color: rgba(255,255,255,.85); }
+    .kpi.hot .kpi-icon { background: rgba(255,255,255,.2); color: #fff; }
+    .kpi-value.loading { color: transparent; border-radius: 8px; width: 70px; height: 34px; background: linear-gradient(90deg, var(--border) 25%, var(--surface-2) 50%, var(--border) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+    .kpi.hot .kpi-value.loading { background: linear-gradient(90deg, rgba(255,255,255,.2) 25%, rgba(255,255,255,.4) 50%, rgba(255,255,255,.2) 75%); background-size: 200% 100%; }
+
+    /* Analytics row */
+    .analytics-grid { display: grid; grid-template-columns: minmax(250px, .8fr) minmax(0, 1.55fr) minmax(280px, 1fr); gap: 16px; margin-bottom: 16px; }
+    .gauge-wrap { position: relative; height: 190px; margin: 4px 0 6px; }
+    .gauge-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 14px; pointer-events: none; }
+    .gauge-score { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 42px; font-weight: 800; letter-spacing: -1.5px; line-height: 1; font-variant-numeric: tabular-nums; transition: color .4s; }
+    .gauge-label { font-size: 11px; color: var(--text-3); font-weight: 600; margin-top: 6px; }
+    .trend-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; transition: all .3s; }
+    .trend-up { color: var(--success); background: rgba(16,185,129,.12); }
+    .trend-down { color: var(--danger); background: rgba(239,68,68,.12); }
+    .gauge-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .status-chip { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 8px; }
+    .st-good { color: var(--success); background: rgba(16,185,129,.12); }
+    .st-warn { color: var(--warning); background: rgba(245,158,11,.14); }
+    .st-bad { color: var(--danger); background: rgba(239,68,68,.12); }
+    .chart-box { position: relative; height: 240px; cursor: pointer; }
+    .legend { display: flex; gap: 12px; white-space: nowrap; font-size: 11px; font-weight: 600; color: var(--text-3); flex-wrap: wrap; }
+    .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+    /* Brand breakdown */
+    .brand-list { display: flex; flex-direction: column; gap: 4px; }
+    .brand-row { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 12px; transition: background .2s; }
+    .brand-row.clickable { cursor: pointer; }
+    .brand-row.clickable:hover { background: var(--surface-2); }
+    .brand-row.current { background: var(--accent-soft); }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .brand-main { flex: 1; min-width: 0; }
+    .brand-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+    .brand-nm { font-size: 13px; font-weight: 600; color: var(--text-2); }
+    .brand-ct { font-size: 14px; font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif; font-variant-numeric: tabular-nums; }
+    .bar { height: 6px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+    .bar i { display: block; height: 100%; border-radius: 6px; width: 0; transition: width .9s var(--ease); }
+    .brand-sc { font-size: 11px; font-weight: 700; min-width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
+
+    /* Forecast, drivers & alerts */
+    .insight-grid { display: grid; grid-template-columns: minmax(250px, .9fr) minmax(0, 1.2fr) minmax(0, 1.4fr); gap: 16px; margin-bottom: 16px; }
+    body[data-role="user"] .insight-grid { grid-template-columns: minmax(250px, .9fr) minmax(0, 1.8fr); }
+    .fc-score { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 54px; font-weight: 800; letter-spacing: -2px; line-height: 1; font-variant-numeric: tabular-nums; margin: 4px 0 14px; }
+    .fc-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 24px; }
+    .range-wrap { margin: 6px 0 12px; }
+    .range-track { position: relative; height: 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); }
+    .range-band { position: absolute; top: -1px; bottom: -1px; border-radius: 10px; }
+    .range-target { position: absolute; top: -6px; bottom: -6px; width: 0; border-left: 2px dashed var(--text-3); }
+    .range-dot { position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%; transform: translate(-50%, -50%); border: 3px solid var(--surface); box-shadow: 0 2px 8px rgba(0,0,0,.28); }
+    .range-labels { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-3); font-weight: 600; margin-top: 9px; }
+    .fc-note { margin: 12px 0 0; font-size: 12px; color: var(--text-2); line-height: 1.55; }
+    .fc-empty, .ins-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 30px 12px; color: var(--text-3); font-size: 13px; font-weight: 700; }
+    .fc-empty span, .ins-empty span { font-weight: 500; font-size: 12px; max-width: 260px; line-height: 1.5; }
+    .drv-block + .drv-block { margin-top: 20px; }
+    .drv-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .9px; color: var(--text-3); margin-bottom: 12px; }
+    .drv-row { margin-bottom: 11px; }
+    .drv-top { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 5px; font-size: 12.5px; }
+    .drv-name { font-weight: 600; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .drv-val { font-weight: 800; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+    .drv-val em { font-style: normal; font-weight: 700; color: var(--text-3); font-size: 11px; margin-left: 5px; }
+    .drv-empty { font-size: 12px; color: var(--text-3); padding: 2px 0; }
+    .ins-list { display: flex; flex-direction: column; gap: 10px; max-height: 340px; overflow-y: auto; padding-right: 4px; }
+    .ins-item { display: flex; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); }
+    .ins-item p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--text-2); }
+    .ins-top { display: flex; align-items: center; gap: 8px; font-size: 12.5px; flex-wrap: wrap; }
+    .ins-brand { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--text-2); }
+    .ins-ic { width: 28px; height: 28px; border-radius: 9px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .sev-high { border-color: rgba(239,68,68,.35); }
+    .sev-high .ins-ic { background: rgba(239,68,68,.12); color: var(--danger); }
+    .sev-medium { border-color: rgba(245,158,11,.35); }
+    .sev-medium .ins-ic { background: rgba(245,158,11,.14); color: var(--warning); }
+    .b-watch { color: var(--warning); background: rgba(245,158,11,.14); }
+
+    /* Predictive risk engine */
+    .risk-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+    .risk-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .rchip { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; }
+    .rchip b { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px; font-variant-numeric: tabular-nums; }
+    .r-high { color: var(--danger); background: rgba(239,68,68,.12); }
+    .r-med { color: var(--warning); background: rgba(245,158,11,.14); }
+    .r-low { color: var(--success); background: rgba(16,185,129,.12); }
+    .r-brk { color: var(--text-2); background: var(--surface-2); border: 1px solid var(--border); }
+    .score-pill { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; font-size: 12.5px; font-weight: 800; padding: 4px 9px; border-radius: 8px; font-variant-numeric: tabular-nums; }
+    .sub-line { font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
+    .reason-list { margin: 0; padding-left: 16px; color: var(--text-2); font-size: 11.5px; line-height: 1.5; }
+    .risk-table tbody tr[data-bkey] { cursor: pointer; }
+
+    /* People tables (RM / OM / branch) */
+    .people-sec + .people-sec { margin-top: 26px; }
+    .c-ok { color: var(--success); font-weight: 700; }
+    .c-warn { color: var(--warning); font-weight: 700; }
+    .c-bad { color: var(--danger); font-weight: 700; }
+
+    /* Notices */
+    .search-wrap { position: relative; }
+    .search-wrap .lead-ic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
+    .search-input { height: 38px; width: 220px; padding: 0 12px 0 34px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 10px; font-family: inherit; font-size: 13px; outline: none; transition: all .2s; }
+    .search-input:focus { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px var(--accent-soft); width: 260px; }
+    .filter-btn { height: 38px; padding: 0 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all .2s; }
+    .filter-btn:hover { background: var(--surface-2); color: var(--text); }
+    .filter-btn:disabled { opacity: .55; cursor: default; }
+    .table-wrap { overflow-x: auto; }
+    .audit-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; min-width: 560px; }
+    .audit-table th { color: var(--text-3); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .8px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    .audit-table td { padding: 14px 12px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: top; }
+    .audit-table tr:last-child td { border-bottom: none; }
+    .audit-table tbody tr:hover td { background: var(--surface-2); }
+    .badge-table { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 10.5px; font-weight: 800; border-radius: 999px; text-transform: uppercase; letter-spacing: .5px; }
+    .b-system { color: var(--info); background: rgba(59,130,246,.12); }
+    .b-alert, .b-error { color: var(--danger); background: rgba(239,68,68,.12); }
+    .b-info { color: var(--success); background: rgba(16,185,129,.12); }
+    .empty-row { text-align: center; padding: 28px !important; color: var(--text-3) !important; }
+    .count-badge { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); margin-left: 8px; }
+
+    /* All NC data view */
+    #nc-view { display: none; max-width: 1700px; margin: 0 auto; }
+    .nc-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .nc-select { height: 38px; padding: 0 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 10px; font-family: inherit; font-size: 13px; outline: none; max-width: 190px; }
+    .nc-select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .nc-scroll { overflow: auto; max-height: calc(100vh - 430px); min-height: 140px; border: 1px solid var(--border); border-radius: 12px; }
+    body.pdfing .nc-scroll { max-height: none; overflow: visible; }
+    .nc-table { border-collapse: separate; border-spacing: 0; min-width: 100%; font-size: 13px; }
+    .nc-table th { position: sticky; top: 0; z-index: 1; background: var(--surface-2); color: var(--text-3); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    .nc-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+    .nc-table tbody tr:hover td { background: var(--surface-2); }
+    .nc-cat tr[data-c] { cursor: pointer; }
+    .nc-cat tr.sel td { background: var(--accent-soft); }
+    .nc-pager { display: flex; align-items: center; gap: 12px; margin-top: 12px; color: var(--text-3); font-size: 13px; }
+
+    /* Map & branches view */
+    #geo-view { display: none; max-width: 1700px; margin: 0 auto; }
+    .geo-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: 16px; margin-bottom: 16px; }
+    #geo-map { height: 520px; border-radius: 14px; border: 1px solid var(--border); isolation: isolate; background: var(--surface-2); }
+    [data-theme="dark"] #geo-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.9); }
+    [data-theme="dark"] #geo-map .leaflet-container { background: #0a1229; }
+    .leaflet-tooltip { font-family: 'Inter', sans-serif; font-size: 12px; border-radius: 8px; }
+    .seg.mini .seg-btn { padding: 6px 12px; font-size: 12px; }
+    .lb-row { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 12px; cursor: pointer; transition: background .2s; }
+    .lb-row:hover { background: var(--surface-2); }
+    .lb-rank { width: 24px; height: 24px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 800; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); }
+    .lb-main { flex: 1; min-width: 0; }
+    .lb-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lb-sub { font-size: 11px; color: var(--text-3); margin-top: 1px; }
+    .lb-score { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .cmp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .cmp-bar .nc-select { max-width: 170px; }
+    .delta-up { color: var(--success); font-weight: 800; }
+    .delta-down { color: var(--danger); font-weight: 800; }
+    .cmp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
+
+    /* Branch drawer */
+    .drawer-scrim { position: fixed; inset: 0; z-index: 8990; background: rgba(6,12,32,.45); opacity: 0; pointer-events: none; transition: opacity .3s; }
+    .drawer-scrim.show { opacity: 1; pointer-events: auto; }
+    .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(540px, 100%); z-index: 9000; background: var(--surface); border-left: 1px solid var(--border); box-shadow: var(--shadow-lg); transform: translateX(105%); transition: transform .4s var(--ease); overflow-y: auto; padding: 24px; }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+    .drawer-title { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.5px; }
+    .mini-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 20px; }
+    .mini-kpi { padding: 12px 10px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); text-align: center; }
+    .mini-kpi b { display: block; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .mini-kpi span { font-size: 10.5px; color: var(--text-3); font-weight: 600; }
+    .mini-bars { display: flex; align-items: stretch; gap: 8px; height: 130px; margin-bottom: 20px; }
+    .mb { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+    .mb-area { flex: 1; width: 100%; display: flex; align-items: flex-end; }
+    .mb-bar { width: 100%; border-radius: 6px 6px 2px 2px; min-height: 4px; }
+    .mb span { font-size: 10.5px; color: var(--text-3); font-weight: 600; }
+    .rank-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-top: 8px; }
+
+    /* AI analyst */
+    .ai-fab { position: fixed; right: 24px; bottom: 24px; z-index: 8000; width: 54px; height: 54px; border-radius: 18px; border: none; cursor: pointer; align-items: center; justify-content: center; color: #fff; background: linear-gradient(135deg, var(--brand-1), var(--brand-2)); box-shadow: 0 16px 30px -10px rgba(35,73,214,.7); transition: transform .25s var(--ease), bottom .3s var(--ease); }
+    .ai-fab:hover { transform: translateY(-3px) scale(1.04); }
+    body.toast-on .ai-fab { bottom: 88px; }
+    .ai-panel { position: fixed; right: 24px; bottom: 90px; z-index: 8001; width: min(400px, calc(100vw - 32px)); height: min(560px, calc(100dvh - 130px)); display: none; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 22px; box-shadow: var(--shadow-lg); overflow: hidden; }
+    .ai-panel.open { display: flex; animation: fadeInUp .35s var(--ease); }
+    .ai-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+    .ai-head > div:nth-child(2) { flex: 1; min-width: 0; }
+    .ai-title { font-weight: 800; font-size: 14px; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .ai-sub { font-size: 11px; color: var(--text-3); }
+    .ai-msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .ai-msg { max-width: 92%; padding: 10px 13px; border-radius: 14px; font-size: 13px; line-height: 1.55; word-wrap: break-word; }
+    .ai-msg.user { align-self: flex-end; background: linear-gradient(135deg, var(--brand-1), var(--brand-2)); color: #fff; border-bottom-right-radius: 4px; }
+    .ai-msg.bot { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-bottom-left-radius: 4px; }
+    .ai-msg.err { align-self: flex-start; background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.3); color: var(--text); }
+    .ai-msg ul { margin: 6px 0 0; padding-left: 18px; }
+    .ai-msg p { margin: 0 0 6px; }
+    .ai-msg p:last-child { margin-bottom: 0; }
+    .ai-typing span { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: var(--text-3); animation: blink 1.2s infinite; }
+    .ai-typing span:nth-child(2) { animation-delay: .2s; }
+    .ai-typing span:nth-child(3) { animation-delay: .4s; }
+    .ai-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 10px; }
+    .ai-chips button { font-size: 11.5px; font-weight: 600; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); cursor: pointer; text-align: left; }
+    .ai-chips button:hover { background: var(--accent-soft); color: var(--accent); }
+    .ai-form { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--border); }
+    .ai-form input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 10px; font-family: inherit; font-size: 13px; outline: none; }
+    .ai-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .ai-foot { padding: 0 16px 12px; font-size: 10.5px; color: var(--text-3); }
+
+    /* Module view */
+    #module-frame-view { display: none; flex-direction: column; height: 100%; max-width: 1700px; margin: 0 auto; }
+    .module-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px 14px; flex-wrap: wrap; }
+    .module-bar h3 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.4px; }
+    .module-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .frame-shell { position: relative; flex: 1; min-height: 0; border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow-md); background: #fff; }
+    #module-frame { width: 100%; height: 100%; border: none; background: #fff; }
+    .frame-loader { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; background: var(--surface); color: var(--text-2); font-weight: 600; font-size: 13px; transition: opacity .3s; }
+    .frame-loader.hide { opacity: 0; pointer-events: none; }
+
+    /* Toast */
+    .toast-notification { position: fixed; bottom: -120px; right: 24px; max-width: calc(100vw - 48px); background: var(--success); color: #fff; padding: 13px 20px; border-radius: 14px; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; box-shadow: 0 16px 32px -8px rgba(16,185,129,.45); z-index: 9999; transition: bottom .5s var(--ease), background .3s; }
+    .toast-notification.show { bottom: 24px; }
+
+    /* ============ RESPONSIVE ============ */
+    @media (max-width: 1360px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .profile-info { display: none; }
+      .profile-card { padding: 4px; }
+    }
+    @media (max-width: 1180px) {
+      .analytics-grid { grid-template-columns: 1fr 1fr; }
+      .analytics-grid > :nth-child(3) { grid-column: 1 / -1; }
+      .insight-grid { grid-template-columns: 1fr 1fr; }
+      .insight-grid > :nth-child(3) { grid-column: 1 / -1; }
+      .risk-grid, .geo-layout { grid-template-columns: 1fr; }
+      .edition { display: none; }
+    }
+    @media (max-width: 960px) {
+      body.has-tabs { --header-h: 112px; }
+      .top-header { flex-wrap: wrap; align-content: center; row-gap: 4px; padding-top: 4px; padding-bottom: 4px; }
+      .top-header .brand-section, .top-header .header-controls { height: 50px; }
+      .top-header .horizontal-nav { order: 3; flex: 0 0 100%; justify-content: flex-start; }
+      .top-header .seg { width: 100%; }
+      #menu-btn { display: flex; }
+      .left-sidebar { position: fixed; top: var(--header-h); bottom: 0; left: 0; transform: translateX(-100%); box-shadow: var(--shadow-lg); }
+      body.sidebar-open .left-sidebar { transform: translateX(0); }
+      body.sidebar-open .scrim { display: block; opacity: 1; }
+      .main-workspace { padding: 20px 16px 32px; }
+      .horizontal-nav { justify-content: flex-start; }
+      .brand-section .brand-name span.txt { display: none; }
+    }
+    @media (max-width: 760px) {
+      .login-shell { grid-template-columns: 1fr; }
+      .login-hero { display: none; }
+      .login-form-wrap { padding: 36px 26px; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .analytics-grid { grid-template-columns: 1fr; }
+      .insight-grid, body[data-role="user"] .insight-grid { grid-template-columns: 1fr; }
+      .fc-score { font-size: 44px; }
+      .greeting-header { font-size: 24px; }
+      .search-input, .search-input:focus { width: 150px; }
+      .top-header { padding: 0 12px; gap: 8px; }
+      .toast-notification { right: 16px; left: 16px; max-width: none; }
+      .cmp-cols { grid-template-columns: 1fr; }
+      .mini-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      #geo-map { height: 400px; }
+      .ai-fab { right: 16px; bottom: 16px; }
+      .ai-panel { right: 16px; bottom: 80px; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-scroll-area">Skip to content</a>
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="top-header">
+    <div class="brand-section">
+      <button id="menu-btn" class="icon-btn dashboard-only" onclick="toggleSidebar()" aria-label="Menu" data-ic="menu" data-size="18"></button>
+      <div class="brand-logo">V</div>
+      <div>
+        <div class="brand-name"><span class="txt">NEXUS</span></div>
+        <div class="edition">ENTERPRISE EDITION</div>
+      </div>
+    </div>
+
+    <!-- Brand tabs (visible to every login; see ACCESS in the script) -->
+    <div class="horizontal-nav dashboard-only" id="brand-nav">
+      <div class="seg" id="brand-tabs" role="tablist" aria-label="Brand views"></div>
+    </div>
+
+    <div class="header-controls">
+      <div id="export-btn" class="icon-btn dashboard-only" onclick="exportToPDF()" title="Export to PDF &amp; publish report" role="button" tabindex="0">
+        <span id="export-icon" data-ic="download" data-size="17"></span>
+      </div>
+      <div class="icon-btn dashboard-only staff-only" onclick="manualRefresh()" title="Refresh data" role="button" tabindex="0">
+        <span id="refresh-icon" data-ic="refresh" data-size="17"></span>
+      </div>
+      <div class="icon-btn dashboard-only" onclick="toggleTheme()" title="Toggle dark / light mode" role="button" tabindex="0">
+        <span id="theme-icon" data-ic="moon" data-size="17"></span>
+      </div>
+      <div class="profile-card dashboard-only">
+        <div class="avatar" id="profile-avatar">AD</div>
+        <div class="profile-info">
+          <div class="profile-name" id="profile-name">Admin</div>
+          <div class="profile-role" id="profile-role">Full Access</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== APP SHELL ===================== -->
+  <div id="dashboard">
+    <aside class="left-sidebar" id="sidebar">
+      <div class="nav-group" id="sidebar-nav"></div>
+      <div class="sidebar-foot">
+        <button class="sidebar-btn" onclick="toggleShortcuts(true)">
+          <span class="ico" data-ic="spark" data-size="16"></span><span>Keyboard shortcuts</span><span class="kbd-hint">?</span>
+        </button>
+        <button class="sidebar-btn" onclick="handleSignOut()">
+          <span class="ico" data-ic="logout" data-size="16"></span><span>Sign Out</span>
+        </button>
+        <div class="ver">NEXUS · v4.0</div>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim" onclick="toggleSidebar(false)"></div>
+
+    <main class="main-workspace" id="main-scroll-area">
+
+      <!-- ============ HOME VIEW ============ -->
+      <div id="home-view">
+        <div class="page-head animate-item" style="--d:0s">
+          <div>
+            <h1 id="greeting" class="greeting-header">Good afternoon, Admin</h1>
+            <p class="greeting-subtitle">Stay on top of your tasks, monitor progress, and track status.
+              <span class="view-chip" id="view-chip">Overview</span><span class="view-chip" id="month-chip" style="display:none"></span><span class="view-chip" id="scope-note" style="display:none"></span></p>
+          </div>
+          <div class="head-actions" data-html2canvas-ignore>
+            <label class="month-filter-wrap" title="Filter dashboard by audit month">
+              <span data-ic="calendar" data-size="15"></span>
+              <select id="month-filter" class="month-select" aria-label="Filter by month" onchange="onMonthFilterChange(this.value)">
+                <option value="ALL">All Months</option>
+              </select>
+            </label>
+            <div class="live-pill"><span class="live-dot"></span><span id="last-updated-text">Syncing…</span></div>
+          </div>
+        </div>
+
+        <!-- AI summary (admin, RM, OM) -->
+        <div class="ai-summary-box animate-item staff-only" style="--d:.05s" data-html2canvas-ignore>
+          <div class="ai-ic" data-ic="spark" data-size="18"></div>
+          <div><strong>NLP Executive Analysis</strong><span id="ai-summary-text">Loading automated system insights…</span></div>
+        </div>
+
+        <!-- Shown to an RM or OM whose login matches no tracker rows -->
+        <div class="ai-summary-box animate-item" id="scope-warn" style="--d:.06s; display:none; border-color:rgba(245,158,11,.5); background:rgba(245,158,11,.08);" data-html2canvas-ignore>
+          <div class="ai-ic" style="background:var(--warning); box-shadow:none;" data-ic="alert" data-size="18"></div>
+          <div><strong style="color:var(--warning)">No data matched this login</strong><span id="scope-warn-text"></span></div>
+        </div>
+
+        <!-- KPI row -->
+        <div class="kpi-grid">
+          <div class="card kpi animate-item" style="--d:.08s">
+            <div class="kpi-top"><div class="kpi-icon ic-blue" data-ic="clipboard" data-size="17"></div><div class="kpi-label" id="metric-completed-title">Total Audits Completed</div></div>
+            <div id="stat-completed" class="kpi-value loading">0</div>
+            <div class="kpi-sub">Unique audits in regional trackers</div>
+          </div>
+          <div class="card kpi hot animate-item" style="--d:.12s">
+            <div class="kpi-top"><div class="kpi-icon" data-ic="alert" data-size="17"></div><div class="kpi-label">Open NCs</div></div>
+            <div id="stat-open-ncs" class="kpi-value loading">0</div>
+            <div class="kpi-sub">Ongoing issues</div>
+          </div>
+          <div class="card kpi animate-item" style="--d:.16s">
+            <div class="kpi-top"><div class="kpi-icon ic-green" data-ic="check" data-size="17"></div><div class="kpi-label">Closed NCs</div></div>
+            <div id="stat-closed-ncs" class="kpi-value loading">0</div>
+            <div class="kpi-sub" style="color:var(--success)">Resolved</div>
+          </div>
+          <div class="card kpi animate-item" style="--d:.2s">
+            <div class="kpi-top"><div class="kpi-icon ic-teal" data-ic="clock" data-size="17"></div><div class="kpi-label">INTAT Count</div></div>
+            <div id="stat-intat" class="kpi-value loading">0</div>
+            <div class="kpi-sub" style="color:var(--success)">In TAT</div>
+          </div>
+          <div class="card kpi animate-item" style="--d:.24s">
+            <div class="kpi-top"><div class="kpi-icon ic-red" data-ic="flame" data-size="17"></div><div class="kpi-label">OOT Count</div></div>
+            <div id="stat-oot" class="kpi-value loading">0</div>
+            <div class="kpi-sub">Out of TAT</div>
+          </div>
+        </div>
+
+        <!-- Analytics row -->
+        <div class="analytics-grid">
+          <div class="card animate-item" style="--d:.28s">
+            <div class="card-head"><div><h3 class="card-title">Overall Compliance</h3><p class="card-sub">Calculated cumulative audit score</p></div></div>
+            <div class="gauge-wrap">
+              <canvas id="gaugeChart"></canvas>
+              <div class="gauge-center"><div id="stat-compliance" class="gauge-score">0.0%</div><div class="gauge-label" id="gauge-label">Closed ÷ total NCs</div></div>
+            </div>
+            <div class="gauge-foot">
+              <div id="stat-compliance-trend" class="trend-pill trend-up">+0.0% vs last month</div>
+              <div id="status-chip" class="status-chip st-good">On target</div>
+            </div>
+          </div>
+
+          <div class="card animate-item" style="--d:.32s">
+            <div class="card-head">
+              <div><h3 class="card-title">Monthly Compliance</h3><p class="card-sub" data-html2canvas-ignore>6 months · click a bar to filter notices</p></div>
+              <div class="legend"><span><i style="background:var(--accent)"></i>On target</span><span><i style="background:var(--danger)"></i>Below</span><span><i style="background:var(--text-3); opacity:.4"></i>No NCs</span><span><i style="background:var(--text-3)"></i>Target</span><span><i style="background:transparent; border:2px solid var(--accent)"></i>Forecast</span></div>
+            </div>
+            <div class="chart-box"><canvas id="complianceChart"></canvas></div>
+          </div>
+
+          <div class="card animate-item" style="--d:.36s">
+            <div class="card-head"><div><h3 class="card-title">Brand Breakdown</h3><p class="card-sub">Audits completed &amp; compliance</p></div></div>
+            <div class="brand-list" id="brand-list"></div>
+          </div>
+        </div>
+
+        <!-- Forecast, drivers & anomalies -->
+        <div class="insight-grid">
+          <div class="card animate-item" style="--d:.38s">
+            <div class="card-head"><div><h3 class="card-title">Next-Month Forecast</h3><p class="card-sub" id="forecast-sub">Linear trend forecast</p></div></div>
+            <div id="forecast-body"></div>
+          </div>
+          <div class="card animate-item" style="--d:.4s">
+            <div class="card-head"><div><h3 class="card-title">What's Driving Open NCs</h3><p class="card-sub" id="drv-sub">Open NCs by region and category</p></div></div>
+            <div class="drv-block"><div class="drv-title">By region</div><div id="drv-regions"></div></div>
+            <div class="drv-block"><div class="drv-title">By category</div><div id="drv-categories"></div></div>
+          </div>
+          <div class="card animate-item staff-only" style="--d:.42s">
+            <div class="card-head"><div><h3 class="card-title">Alerts &amp; Anomalies<span class="count-badge" id="insight-count">0</span></h3><p class="card-sub">Forecast risks and unusual changes</p></div></div>
+            <div class="ins-list" id="insight-list"></div>
+          </div>
+        </div>
+
+        <!-- Predictive risk engine (admin, RM, OM) -->
+        <div id="risk-section" class="staff-only" style="display:none">
+          <div class="risk-grid">
+            <div class="card animate-item" style="--d:.43s">
+              <div class="card-head"><div><h3 class="card-title">Predictive Risk Engine<span class="count-badge" id="risk-count">0</span></h3><p class="card-sub" id="risk-sub">Open NCs most likely to breach TAT</p></div></div>
+              <div class="risk-chips" id="risk-chips"></div>
+              <div class="table-wrap" id="risk-table"></div>
+              <p class="fc-note" id="risk-note"></p>
+            </div>
+            <div class="card animate-item" style="--d:.45s">
+              <div class="card-head"><div><h3 class="card-title">Repeat Offenders &amp; OOT Outlook</h3><p class="card-sub" id="oot-sub">Where TAT breaches keep happening</p></div></div>
+              <div class="drv-block"><div class="drv-title">Branches</div><div id="off-branches"></div></div>
+              <div class="drv-block"><div class="drv-title">Categories</div><div id="off-cats"></div></div>
+              <div class="drv-block"><div class="drv-title" id="omf-title">OM OOT outlook</div><div id="omf-body"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RM-wise / OM-wise / Branch-wise (shown on Overview, by role) -->
+        <div class="card animate-item staff-only" id="people-card" style="--d:.44s; display:none; margin-bottom:16px;">
+          <div class="card-head"><div><h3 class="card-title">Team Performance</h3><p class="card-sub">Open NCs and compliance by owner</p></div></div>
+          <div id="people-body"></div>
+        </div>
+
+        <!-- Notice board (admin only) -->
+        <div class="card animate-item admin-only" style="--d:.4s">
+          <div class="card-head" style="align-items:center;">
+            <h3 class="card-title">System Notice Board<span class="count-badge" id="notice-count">0</span></h3>
+            <div style="display:flex; gap:10px; align-items:center;" data-html2canvas-ignore>
+              <div class="search-wrap"><span class="lead-ic" data-ic="search" data-size="15"></span><input type="text" id="notice-search" onkeyup="filterNotices()" placeholder="Search notices…" class="search-input"></div>
+              <button class="filter-btn" onclick="clearNoticeFilter()"><span data-ic="x" data-size="13"></span>Clear</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="audit-table">
+              <thead><tr><th width="14%">Badge</th><th width="30%">Incident / Subject</th><th>Details</th><th width="9%">Month</th></tr></thead>
+              <tbody id="notice-list">
+                <tr><td colspan="4" class="empty-row"><span class="spinner dark"></span>&nbsp; Loading system announcements…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ MAP & BRANCHES VIEW ============ -->
+      <div id="geo-view">
+        <div class="module-bar">
+          <div>
+            <h3>Map &amp; branches</h3>
+            <p class="card-sub" id="geo-sub">Branch compliance on the map, leaderboards, scorecards and month comparison.</p>
+          </div>
+          <div class="module-actions" data-html2canvas-ignore>
+            <label class="month-filter-wrap plain" title="Filter by audit month">
+              <span data-ic="calendar" data-size="15"></span>
+              <select id="geo-month" class="month-select" aria-label="Filter by month" onchange="onMonthFilterChange(this.value)">
+                <option value="ALL">All Months</option>
+              </select>
+            </label>
+            <button class="filter-btn" onclick="manualRefresh()"><span data-ic="refresh" data-size="14"></span>Refresh</button>
+          </div>
+        </div>
+
+        <div class="geo-layout">
+          <div class="card still">
+            <div class="card-head">
+              <div><h3 class="card-title">Branch map</h3><p class="card-sub" id="geo-map-sub">Click a branch for its scorecard</p></div>
+              <div class="seg mini" id="geo-mode" data-html2canvas-ignore>
+                <button class="seg-btn active" data-mode="pins" onclick="setGeoMode('pins')">Compliance</button>
+                <button class="seg-btn" data-mode="heat" onclick="setGeoMode('heat')">Open-NC heat</button>
+              </div>
+            </div>
+            <div id="geo-map"></div>
+            <div class="legend" style="margin-top:12px"><span><i style="background:var(--success)"></i>On target</span><span><i style="background:var(--warning)"></i>Near target</span><span><i style="background:var(--danger)"></i>Below</span><span><i style="background:var(--text-3)"></i>No NCs</span><span>Dot size = open NCs</span></div>
+            <p class="fc-note" id="geo-unmapped"></p>
+          </div>
+          <div class="card still">
+            <div class="card-head"><div><h3 class="card-title">Leaderboards</h3><p class="card-sub">Ranked by compliance. Click a branch for its scorecard.</p></div></div>
+            <div id="lb-body"></div>
+          </div>
+        </div>
+
+        <div class="card still" style="margin-bottom:16px">
+          <div class="card-head"><div><h3 class="card-title">Compare two months</h3><p class="card-sub">Compliance, open NCs and out-of-TAT, side by side, plus the biggest branch movers.</p></div></div>
+          <div class="cmp-bar" data-html2canvas-ignore>
+            <select class="nc-select" id="cmp-a" aria-label="From month"></select>
+            <span style="color:var(--text-3); font-weight:700">to</span>
+            <select class="nc-select" id="cmp-b" aria-label="To month"></select>
+            <button class="btn-primary sm" id="cmp-go" onclick="runCompare()">Compare</button>
+          </div>
+          <div id="cmp-body"><p class="drv-empty">Pick two different months and press Compare.</p></div>
+        </div>
+
+        <div class="card still admin-only" id="geo-admin" style="margin-bottom:16px" data-html2canvas-ignore>
+          <div class="card-head"><div><h3 class="card-title">Admin tools</h3><p class="card-sub">Fill in map coordinates and send each OM their PDF pack.</p></div></div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="filter-btn" id="btn-geocode" onclick="runGeocodeUI()"><span data-ic="pin" data-size="14"></span>Locate branches on the map</button>
+            <button class="btn-primary sm" id="btn-packs" onclick="sendPacksUI()"><span data-ic="mail" data-size="14"></span><span id="btn-packs-label">Send OM PDF packs</span></button>
+          </div>
+          <p class="fc-note" id="admin-out">Locating uses Google Maps to look up each branch name in the OM Mapping tab. Check the pins, and overwrite Latitude / Longitude in that tab where one is wrong. Packs cover the month selected above (or last month when All Months is selected). Each OM is emailed only if the Users tab has their email.</p>
+        </div>
+      </div>
+
+      <!-- ============ ALL NC DATA VIEW ============ -->
+      <div id="nc-view">
+        <div class="module-bar">
+          <div>
+            <h3>All NC data</h3>
+            <p class="card-sub">Every row from the four NC trackers in one table, newest first.</p>
+          </div>
+          <div class="module-actions" data-html2canvas-ignore>
+            <button class="filter-btn" id="nc-reload" onclick="loadNC(true)"><span data-ic="refresh" data-size="14"></span>Reload</button>
+            <button class="btn-primary sm" id="nc-export" onclick="exportNC()">Save as one Google Sheet</button>
+          </div>
+        </div>
+        <div class="card" style="transition:none; transform:none;">
+          <div id="nc-body"></div>
+        </div>
+      </div>
+
+      <!-- ============ MODULE VIEW ============ -->
+      <div id="module-frame-view">
+        <div class="module-bar">
+          <h3 id="module-title">Module</h3>
+          <div class="module-actions">
+            <button class="filter-btn" onclick="reloadModule()"><span data-ic="refresh" data-size="14"></span>Reload</button>
+            <a class="filter-btn" id="module-ext" href="#" target="_blank" rel="noopener" style="text-decoration:none;"><span data-ic="external" data-size="14"></span>Open in tab</a>
+          </div>
+        </div>
+        <div class="frame-shell">
+          <div class="frame-loader" id="frame-loader"><span class="spinner dark" style="width:26px;height:26px;border-width:3px;"></span>Loading module…</div>
+          <iframe id="module-frame" title="Audit module" onload="window.onFrameLoad && window.onFrameLoad()"></iframe>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================== LOGIN ===================== -->
+  <div id="login-screen">
+    <div class="login-bg"><i></i><i></i></div>
+    <div class="login-shell">
+      <div class="login-hero">
+        <div>
+          <div class="login-brand" style="margin-bottom:38px;"><div class="brand-logo light">V</div><div class="brand-name" style="color:#fff;">NEXUS</div></div>
+          <h2 class="display">Every audit.<br>Every brand.<br>One command centre.</h2>
+          <p>Live compliance, non-conformance tracking and TAT monitoring across all your service networks, in real time.</p>
+        </div>
+        <div class="hero-preview" aria-hidden="true">
+          <div class="hp-card hp-main">
+            <div class="hp-ring" data-ic="check" data-size="16"></div>
+            <div><div class="hp-label">Compliance</div><div class="hp-val">Tracked live</div></div>
+          </div>
+          <div class="hp-card hp-bars"><i style="height:38%"></i><i style="height:52%"></i><i style="height:46%"></i><i style="height:66%"></i><i style="height:60%"></i><i style="height:86%"></i></div>
+        </div>
+        <div class="hero-chips"><span>Live NC tracking</span><span>TAT risk prediction</span><span>Branch map</span><span>AI analyst</span></div>
+      </div>
+      <div class="login-form-wrap">
+        <div class="login-brand"><div class="brand-logo">V</div><div class="brand-name">NEXUS</div></div>
+        <h2>Welcome back</h2>
+        <p class="sub">Sign in to access your audit dashboard.</p>
+        <div class="field"><span class="lead-ic" data-ic="user" data-size="18"></span><input type="text" id="username" placeholder="Login ID" autocomplete="username" aria-label="Login ID" required></div>
+        <div class="field"><span class="lead-ic" data-ic="lock" data-size="18"></span><input type="password" id="password" placeholder="Password" autocomplete="current-password" aria-label="Password" required>
+          <button class="eye" type="button" onclick="togglePassword()" aria-label="Show password" id="eye-btn" data-ic="eye" data-size="18"></button></div>
+        <button class="btn-primary" id="login-btn" onclick="handleLogin()">Sign In</button>
+        <div id="error-message" role="alert" aria-live="polite"></div>
+        <div class="login-foot">NEXUS &middot; ENTERPRISE EDITION</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BRANCH SCORECARD DRAWER -->
+  <div class="drawer-scrim" id="drawer-scrim" onclick="closeDrawer()"></div>
+  <aside class="drawer staff-only" id="drawer" role="dialog" aria-modal="true" aria-label="Branch scorecard">
+    <div id="drawer-body"></div>
+  </aside>
+
+  <!-- AI ANALYST -->
+  <button class="ai-fab dashboard-only staff-only" id="ai-fab" onclick="toggleAI()" aria-label="Open AI analyst" title="AI analyst (A)" data-ic="spark" data-size="22"></button>
+  <section class="ai-panel staff-only" id="ai-panel" aria-label="AI analyst">
+    <div class="ai-head">
+      <div class="ai-ic" data-ic="spark" data-size="16"></div>
+      <div><div class="ai-title">NEXUS Analyst</div><div class="ai-sub">Answers from the data your login can see</div></div>
+      <button class="icon-btn" onclick="toggleAI(false)" aria-label="Close" data-ic="x" data-size="16"></button>
+    </div>
+    <div class="ai-msgs" id="ai-msgs" aria-live="polite"></div>
+    <div class="ai-chips" id="ai-chips"></div>
+    <form class="ai-form" onsubmit="return submitAI(event)">
+      <input type="text" id="ai-input" maxlength="500" placeholder="Ask about compliance, risk, branches…" aria-label="Ask the analyst" autocomplete="off">
+      <button type="submit" class="btn-primary sm" id="ai-send" aria-label="Send" data-ic="send" data-size="15"></button>
+    </form>
+    <div class="ai-foot">AI can make mistakes. Check important numbers against the dashboard.</div>
+  </section>
+
+  <!-- KEYBOARD SHORTCUTS -->
+  <div class="kbd-overlay" id="kbd-overlay" onclick="toggleShortcuts(false)" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+    <div class="kbd-card" onclick="event.stopPropagation()">
+      <h3>Keyboard shortcuts</h3>
+      <p class="card-sub">Move around the dashboard without the mouse.</p>
+      <div class="kbd-row"><span>Switch brand view</span><span><kbd>1</kbd> &ndash; <kbd>8</kbd></span></div>
+      <div class="kbd-row"><span>Focus month filter</span><span><kbd>M</kbd></span></div>
+      <div class="kbd-row"><span>Refresh data <span class="staff-only">(admin, RM, OM)</span></span><span><kbd>R</kbd></span></div>
+      <div class="kbd-row"><span>Export report</span><span><kbd>E</kbd></span></div>
+      <div class="kbd-row"><span>Toggle dark mode</span><span><kbd>T</kbd></span></div>
+      <div class="kbd-row staff-only"><span>Open Map &amp; branches</span><span><kbd>G</kbd></span></div>
+      <div class="kbd-row staff-only"><span>Open the AI analyst</span><span><kbd>A</kbd></span></div>
+      <div class="kbd-row"><span>Search notices or NC data <span class="staff-only">(admin, RM, OM)</span></span><span><kbd>/</kbd></span></div>
+      <div class="kbd-row"><span>Move between tabs</span><span><kbd>&larr;</kbd> <kbd>&rarr;</kbd></span></div>
+      <div class="kbd-row"><span>Show / hide this sheet, close panels</span><span><kbd>?</kbd> <kbd>Esc</kbd></span></div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast-notification" class="toast-notification">
+    <span id="toast-icon" data-ic="check-circle" data-size="18"></span>
+    <span id="toast-message">Report saved successfully!</span>
+  </div>
+
+  <script>
+    /* ============================================================
+       CONFIG
+    ============================================================ */
+    const VIEWS = {
+      overview: { label: 'Overview',        title: 'Total',      color: '#2349d6' },
+      google:   { label: 'Google',          title: 'Google',     color: '#3b82f6' },
+      nothing:  { label: 'Nothing',         title: 'Nothing',    color: '#0b1f66' },
+      asus:     { label: 'ASUS',            title: 'ASUS',       color: '#38bdf8' },
+      asp:      { label: 'ASP Multibrands', title: 'ASP Multi',  color: '#6366f1' },
+      samsung:  { label: 'Samsung',         title: 'Samsung',    color: '#1e3a8a' },
+      apple:    { label: 'Apple',           title: 'Apple',      color: '#64748b' },
+      jeeves:   { label: 'Jeeves Audit',    title: 'Jeeves',     color: '#0ea5e9' }
+    };
+
+    const auditLinks = {
+      'link1': 'https://script.google.com/a/macros/jeeves.co.in/s/AKfycbybobbBSJ-_gzX-i5RvJ0Kbsr_T373gYC4vjiqXJAARmvwA30qh1R32jMkQiF3Vhe6y/exec',
+      'link2': 'https://script.google.com/a/macros/jeeves.co.in/s/AKfycbyY2uy3KNifSC0wfSU5ymPz2CQF_3Bz-mQM3FfYelkf-Nyno0DUQqN7HPku_wMPDcKnVw/exec',
+      'link3': 'https://script.google.com/a/macros/jeeves.co.in/s/AKfycbxmIX2_9fY1LpF3AA8bHV8J4IPbg5_wJuOXEce6wKQXVISE4Opehc2pLRjN5rD7PFrg/exec',
+      'link4': 'https://script.google.com/a/macros/jeeves.co.in/s/AKfycbyhkxAI6k75QxdD_vdweL3T82kBz4cjHWVBtN8JlU-1quCm0hByiPdMn02RCCXV5ts4/exec',
+      'link5': 'https://script.google.com/a/macros/jeeves.co.in/s/AKfycbwXEHNu0xTg-jG_gdkQ6xNO1BfC5u_IhB16oFdq3hTRLxbOyAKtC4dAUTMHgb2Z9ZrSFQ/exec',
+      'link6': 'https://script.google.com/a/macros/flipkart.com/s/AKfycbzfcoSWMYf7X_7Ypuzet95MDQXlnGJj1CIS_iyqmmMZXlS7yY74TEMislOISmx283jg8g/exec',
+      'link7': 'https://script.google.com/a/macros/flipkart.com/s/AKfycbw7yGbSLNbp3E4zNibZ5TWGAddhS9gyWgaNSQY6yBwLbv29voGWhfHS7qahLCeMjit7/exec',
+      'link8': 'https://docs.google.com/spreadsheets/d/1-MWqwaastOie4whpPrMuLIqgwEOlIXLIrvOiiu6gTTY/edit?gid=0#gid=0',
+      'link9': 'https://script.google.com/a/macros/flipkart.com/s/AKfycbxMdWYKQTCwC0e3ET8byt8NHcavyoM-KM7v5wZmz6YpOQ1_yCJUhLC2p4_Osq0QO3z5/exec',
+      'link10': 'https://script.google.com/a/macros/flipkart.com/s/AKfycbyW1CNCAqQeSY5vxhmj4g2d-svrO5wvVPLWjDIGy321I32eivzAjeNSgP7b3iiP441L/exec',
+      'link11': 'https://script.google.com/a/macros/flipkart.com/s/AKfycbzbZ6S5SQmNADRgnOpqVpHAiYJJ-9dT1OBT8VRFqE-wL7wCUUXVPV6E3dYG-hf_ACM1/exec'
+    };
+
+    // Add new sidebar audit modules here (and a matching URL in auditLinks above).
+    // external: true opens the link in a new browser tab (use for pages that refuse to load inside an iframe, e.g. Google Sheets).
+    // admin: true shows the module to the admin login only.
+    const MODULES = [
+      { key: 'link1',  label: 'JCS Branch',     icon: 'file' },
+      { key: 'link2',  label: 'Google Audit',   icon: 'layout' },
+      { key: 'link3',  label: 'Nothing Audit',  icon: 'clock' },
+      { key: 'link4',  label: 'Asus Audit',     icon: 'chevup' },
+      { key: 'link5',  label: 'SH 100 audit',   icon: 'flag' },
+      { key: 'link6',  label: 'F1 multibrand',  icon: 'monitor' },
+      { key: 'link7',  label: 'Apple Audit',    icon: 'image', admin: true },
+      { key: 'link8',  label: 'NEWS tracker',   icon: 'book',  admin: true, external: true },
+      { key: 'link9',  label: 'ASP multibrand', icon: 'book',  admin: true },
+      { key: 'link10', label: 'Samsung',        icon: 'book',  admin: true },
+      { key: 'link11', label: 'Sony',           icon: 'book',  admin: true }
+    ];
+
+    // Who sees what. Set a flag to false to go back to the stricter rule.
+    const ACCESS = {
+      userSeesBrandTabs: true,       // the Standard User login can switch between brand views
+      everyoneSeesAllModules: true   // every login sees ALL audit modules, not just the ones without admin:true
+    };
+
+    const NC_KEY = '__nc';          // pseudo module key for the All NC data view
+    const GEO_KEY = '__geo';        // pseudo module key for the Map & branches view
+    const REFRESH_MS = 60000;
+
+    /* ============================================================
+       ICONS
+    ============================================================ */
+    const ICONS = {
+      home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+      calendar: '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+      file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
+      layout: '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/>',
+      table: '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/>',
+      clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+      chevup: '<path d="m18 15-6-6-6 6"/>',
+      flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
+      monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
+      image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
+      book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+      logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+      download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+      refresh: '<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',
+      sun: '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>',
+      moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+      menu: '<line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>',
+      'check-circle': '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+      check: '<polyline points="20 6 9 17 4 12"/>',
+      alert: '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+      x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+      search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+      eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+      eyeoff: '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>',
+      lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+      user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+      external: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
+      spark: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4M21 5h-4"/>',
+      clipboard: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>',
+      flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+      up: '<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>',
+      down: '<polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/>',
+      map: '<polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>',
+      pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+      send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+      target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+      mail: '<path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><polyline points="22,6 12,13 2,6"/>',
+      bars: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>'
+    };
+    function ic(name, size) {
+      size = size || 18;
+      return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[name] || '') + '</svg>';
+    }
+    function hydrateIcons(root) {
+      (root || document).querySelectorAll('[data-ic]').forEach(function (el) {
+        el.innerHTML = ic(el.getAttribute('data-ic'), parseInt(el.getAttribute('data-size') || '18', 10));
+      });
+    }
+
+    /* ============================================================
+       STATE & HELPERS
+    ============================================================ */
+    let globalStatsData = null;
+    let globalPeople = null;
+    let globalRisk = null;
+    let globalGeo = { branches: [], mapped: 0, total: 0 };
+    let currentView = 'overview';
+    let selectedMonth = 'ALL';
+    let availableMonths = [];
+    let refreshTimer = null;
+    let activeToken = '';
+    let activeRole = '';
+    let activeName = '';
+    let TARGET = 90;
+    let trendData = [];
+    let charts = { gauge: null, trend: null };
+    let currentModuleKey = null;       // null = home dashboard, NC_KEY / GEO_KEY = built-in views, else an audit module
+    let globalInsights = [];
+    let aiEnabled = false;
+    let aiHist = [];
+    let aiBusy = false;
+    let geoMap = null, geoLayer = null, geoMode = 'pins', geoFitted = false;
+    let BR = { seq: 0 };
+    let packsArmed = null;
+
+    const $ = function (id) { return document.getElementById(id); };
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+    function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+    function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+    function isAdmin() { return activeRole === 'admin'; }
+    function isUser() { return activeRole === 'user'; }
+    function canTabs() { return !!activeRole && (!isUser() || ACCESS.userSeesBrandTabs); }
+    function canOpenModule(m) { return !m.admin || isAdmin() || ACCESS.everyoneSeesAllModules; }
+    function scoreColor(score) {
+      if (score >= TARGET) return cssVar('--success');
+      if (score >= TARGET - 10) return cssVar('--warning');
+      return cssVar('--danger');
+    }
+    function scoreClass(score) { return score >= TARGET ? 'c-ok' : (score >= TARGET - 10 ? 'c-warn' : 'c-bad'); }
+
+    /* ============================================================
+       THEME
+    ============================================================ */
+    function applyTheme(t) {
+      document.documentElement.setAttribute('data-theme', t);
+      store('vertix-theme', t);
+      const el = $('theme-icon');
+      if (el) el.innerHTML = ic(t === 'dark' ? 'sun' : 'moon', 17);
+      if (globalStatsData && currentModuleKey === null) { destroyCharts(); renderView(currentView, true); }
+      else if (globalStatsData && currentModuleKey === GEO_KEY) { drawGeo(); }
+    }
+    function toggleTheme() {
+      applyTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+    }
+    function initTheme() {
+      let t = store('vertix-theme');
+      if (t !== 'dark' && t !== 'light') {
+        t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      }
+      applyTheme(t);
+    }
+
+    /* ============================================================
+       UI UTILITIES
+    ============================================================ */
+    function showToast(message, isError) {
+      const toast = $('toast-notification');
+      toast.style.background = isError ? 'var(--danger)' : 'var(--success)';
+      toast.style.boxShadow = isError ? '0 16px 32px -8px rgba(239,68,68,.45)' : '0 16px 32px -8px rgba(16,185,129,.45)';
+      $('toast-icon').innerHTML = ic(isError ? 'alert' : 'check-circle', 18);
+      $('toast-message').innerText = message;
+      toast.classList.add('show');
+      document.body.classList.add('toast-on');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(function () { toast.classList.remove('show'); document.body.classList.remove('toast-on'); }, 4200);
+    }
+
+    function updateLiveHeader(userName) {
+      const h = new Date().getHours();
+      const w = h < 12 ? 'Good morning' : (h < 18 ? 'Good afternoon' : 'Good evening');
+      $('greeting').innerText = w + ', ' + (userName || 'Admin');
+    }
+
+    function toggleSidebar(force) {
+      const open = typeof force === 'boolean' ? force : !document.body.classList.contains('sidebar-open');
+      document.body.classList.toggle('sidebar-open', open);
+    }
+
+    function togglePassword() {
+      const p = $('password');
+      const show = p.type === 'password';
+      p.type = show ? 'text' : 'password';
+      $('eye-btn').innerHTML = ic(show ? 'eyeoff' : 'eye', 18);
+    }
+
+    function animateNumber(elementId, endValue, isPct) {
+      const el = $(elementId);
+      if (!el) return;
+      if (el._raf) { cancelAnimationFrame(el._raf); el._raf = null; }
+      const target = parseFloat(endValue) || 0;
+      const from = parseFloat(el.dataset.v);
+      const start = isNaN(from) ? 0 : from;
+      el.classList.remove('loading');
+      el.dataset.v = target;
+      const fmt = function (v) { return isPct ? v.toFixed(1) + '%' : String(Math.round(v)); };
+      if (start === target) { el.innerText = fmt(target); return; }
+      const dur = 800;
+      let t0 = null;
+      function step(ts) {
+        if (!t0) t0 = ts;
+        const p = Math.min((ts - t0) / dur, 1);
+        const e = 1 - Math.pow(1 - p, 4);
+        el.innerText = fmt(start + (target - start) * e);
+        if (p < 1) el._raf = requestAnimationFrame(step);
+        else { el.innerText = fmt(target); el._raf = null; }
+      }
+      el._raf = requestAnimationFrame(step);
+    }
+
+    function sessionExpired() {
+      handleSignOut(true);
+      $('error-message').innerText = 'Session expired — please sign in again.';
+    }
+
+    /* ============================================================
+       MONTH FILTER
+    ============================================================ */
+    function populateMonthFilter(months, current) {
+      const list = months || [];
+      let html = '<option value="ALL">All Months</option>';
+      list.forEach(function (m) {
+        html += '<option value="' + esc(m.key) + '">' + esc(m.label) + '</option>';
+      });
+      ['month-filter', 'geo-month'].forEach(function (id) {
+        const sel = $(id);
+        if (!sel) return;
+        sel.innerHTML = html;
+        sel.value = current || 'ALL';
+        if (sel.value !== (current || 'ALL')) sel.value = 'ALL';
+      });
+
+      const sel0 = $('month-filter');
+      const chip = $('month-chip');
+      if (chip && sel0) {
+        if (sel0.value !== 'ALL') {
+          const match = list.filter(function (m) { return m.key === sel0.value; })[0];
+          chip.innerText = match ? match.label : sel0.value;
+          chip.style.display = '';
+        } else {
+          chip.style.display = 'none';
+        }
+      }
+    }
+
+    function onMonthFilterChange(val) {
+      selectedMonth = val || 'ALL';
+      $('last-updated-text').innerText = 'Filtering…';
+      fetchDashboardLiveUpdates(false);
+    }
+
+    /* ============================================================
+       BUILD NAV
+    ============================================================ */
+    function buildTabs() {
+      $('brand-tabs').innerHTML = Object.keys(VIEWS).map(function (k) {
+        return '<button class="seg-btn" role="tab" aria-selected="false" tabindex="-1" data-view="' + k + '" onclick="switchDashboardView(\'' + k + '\')">' + esc(VIEWS[k].label) + '<i class="tab-dot" data-dot="' + k + '" aria-hidden="true"></i></button>';
+      }).join('');
+    }
+
+    function buildSidebar() {
+      let html = '<button id="sidebar-home" class="sidebar-btn active" onclick="openModule(\'home\')" title="Home Dashboard"><span class="ico">' + ic('home', 16) + '</span><span>Dashboard Home</span></button>';
+      html += '<div class="nav-section-title staff-only">Records</div>';
+      html += '<button class="sidebar-btn staff-only" data-mod="' + GEO_KEY + '" onclick="openGeo()"><span class="ico">' + ic('map', 16) + '</span><span>Map &amp; branches</span></button>';
+      html += '<button class="sidebar-btn staff-only" data-mod="' + NC_KEY + '" onclick="openNC()"><span class="ico">' + ic('table', 16) + '</span><span>All NC data</span></button>';
+      html += '<div class="nav-section-title">Audit Modules</div>';
+      MODULES.forEach(function (m) {
+        html += '<button class="sidebar-btn' + (canOpenModule(m) ? '' : ' admin-only') + '" data-mod="' + m.key + '" onclick="openModule(\'' + m.key + '\')"><span class="ico">' + ic(m.icon, 16) + '</span><span>' + esc(m.label) + '</span></button>';
+      });
+      $('sidebar-nav').innerHTML = html;
+    }
+
+    function updateTabDots() {
+      document.querySelectorAll('#brand-tabs .tab-dot').forEach(function (dot) {
+        const s = globalStatsData && globalStatsData[dot.getAttribute('data-dot')];
+        let cls = 'tab-dot';
+        let tip = 'No audit data yet';
+        if (s && s.completed > 0) {
+          const sc = parseFloat(s.compliance) || 0;
+          if (sc >= TARGET) { cls += ' good'; tip = 'On target'; }
+          else if (sc >= TARGET - 10) { cls += ' warn'; tip = 'Near target'; }
+          else { cls += ' bad'; tip = 'Below target'; }
+          tip += ' (' + s.compliance + ')';
+        }
+        dot.className = cls;
+        if (dot.parentNode) dot.parentNode.title = tip;
+      });
+    }
+
+    function toggleShortcuts(force) {
+      const el = $('kbd-overlay');
+      const show = typeof force === 'boolean' ? force : !el.classList.contains('show');
+      el.classList.toggle('show', show);
+    }
+
+    function setActiveNav() {
+      const onHome = currentModuleKey === null;
+      document.querySelectorAll('#brand-tabs .seg-btn').forEach(function (b) {
+        const on = onHome && b.dataset.view === currentView;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+        b.tabIndex = on ? 0 : -1;
+        if (on && b.scrollIntoView) { try { b.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
+      });
+      updateTabDots();
+      document.querySelectorAll('#sidebar-nav .sidebar-btn').forEach(function (b) {
+        const isHome = b.id === 'sidebar-home';
+        b.classList.toggle('active', onHome ? isHome : b.dataset.mod === currentModuleKey);
+      });
+    }
+
+    /* ============================================================
+       DATA
+    ============================================================ */
+    function manualRefresh() {
+      if (currentModuleKey === NC_KEY) { loadNC(true); return; }
+      const icon = $('refresh-icon');
+      if (icon) icon.classList.add('spin-animation');
+      fetchDashboardLiveUpdates(true);
+    }
+
+    function updateScopeWarn(ov) {
+      const box = $('scope-warn');
+      const scoped = activeRole === 'rm' || activeRole === 'om';
+      const empty = selectedMonth === 'ALL' && ov && ov.completed === 0 && (ov.openNCs + ov.closedNCs) === 0;
+      if (!scoped || !empty) { box.style.display = 'none'; return; }
+      $('scope-warn-text').innerText = activeRole === 'rm'
+        ? 'This RM login found no rows in the trackers. Ask the admin to check that the RM Name in the Users tab matches the spelling in tracker column V.'
+        : 'This OM login has no branches yet. Ask the admin to put this Login ID in the OM Login ID column of the OM Mapping tab.';
+      box.style.display = 'flex';
+    }
+
+    function stopSpin() {
+      const icon = $('refresh-icon');
+      if (icon) icon.classList.remove('spin-animation');
+    }
+
+    function fetchDashboardLiveUpdates(manual) {
+      if (!activeToken) return;
+      google.script.run
+        .withSuccessHandler(function (data) {
+          stopSpin();
+          if (!data || data.error) {
+            if (data && data.error === 'SESSION_EXPIRED') sessionExpired();
+            else showToast('Could not load dashboard data.', true);
+            return;
+          }
+          globalStatsData = data.stats;
+          globalPeople = data.people || { rm: [], om: [], branch: [] };
+          globalRisk = data.risk || null;
+          globalGeo = data.geo || { branches: [], mapped: 0, total: 0 };
+          aiEnabled = !!data.aiEnabled;
+          TARGET = data.target || TARGET;
+          globalInsights = data.insights || [];
+          availableMonths = data.availableMonths || [];
+          selectedMonth = data.selectedMonth || 'ALL';
+          populateMonthFilter(availableMonths, selectedMonth);
+          updateScopeWarn(data.stats.overview);
+          if (currentModuleKey === null) renderView(currentView);
+          else updateTabDots();
+          if (currentModuleKey === GEO_KEY) drawGeo();
+          const ai = $('ai-summary-text');
+          if (ai) ai.innerText = data.stats.overview.aiSummary || 'No automated insights available for this login.';
+          renderNotices(data.notices || []);
+          $('last-updated-text').innerText = 'Live · updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          if (manual) showToast('Dashboard refreshed');
+        })
+        .withFailureHandler(function (err) {
+          console.error('Refresh failed: ', err);
+          stopSpin();
+          showToast('Refresh failed. Check your connection.', true);
+        })
+        .getLiveDashboardData(activeToken, selectedMonth);
+    }
+
+    /* ============================================================
+       NOTICES (admin)
+    ============================================================ */
+    function renderNotices(notices) {
+      const list = $('notice-list');
+      $('notice-count').innerText = notices.length;
+      if (!notices.length) {
+        list.innerHTML = '<tr><td colspan="4" class="empty-row">No ongoing alerts available.</td></tr>';
+        return;
+      }
+      list.innerHTML = notices.map(function (n) {
+        const cls = 'b-' + String(n.badge || 'info').toLowerCase().replace(/[^a-z]/g, '');
+        return '<tr><td><span class="badge-table ' + cls + '">' + esc(n.badge) + '</span></td>' +
+          '<td><strong>' + esc(n.title) + '</strong></td>' +
+          '<td style="color:var(--text-2)">' + esc(n.text) + '</td>' +
+          '<td style="color:var(--text-3); font-size:11px; font-weight:700;">' + esc(n.date || '') + '</td></tr>';
+      }).join('');
+      filterNotices();
+    }
+
+    function filterNotices(forceSearchString) {
+      const box = $('notice-search');
+      if (!box) return;
+      if (forceSearchString) box.value = forceSearchString;
+      const term = box.value.toLowerCase();
+      document.querySelectorAll('#notice-list tr').forEach(function (row) {
+        if (row.querySelector('.empty-row')) return;
+        row.style.display = row.textContent.toLowerCase().indexOf(term) !== -1 ? '' : 'none';
+      });
+    }
+    function clearNoticeFilter() { $('notice-search').value = ''; filterNotices(); }
+
+    /* ============================================================
+       CHARTS
+    ============================================================ */
+    function destroyCharts() {
+      if (charts.gauge) { charts.gauge.destroy(); charts.gauge = null; }
+      if (charts.trend) { charts.trend.destroy(); charts.trend = null; }
+    }
+
+    function renderGauge(score) {
+      const color = scoreColor(score);
+      const track = cssVar('--border');
+      const data = [score, Math.max(0, 100 - score)];
+      if (!charts.gauge) {
+        charts.gauge = new Chart($('gaugeChart').getContext('2d'), {
+          type: 'doughnut',
+          data: { datasets: [{ data: data, backgroundColor: [color, track], borderWidth: 0, borderRadius: 10 }] },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            cutout: '80%', rotation: -135, circumference: 270,
+            plugins: { legend: { display: false }, tooltip: { enabled: false } },
+            animation: { duration: 900, easing: 'easeOutQuart' }
+          }
+        });
+      } else {
+        const ds = charts.gauge.data.datasets[0];
+        ds.data = data; ds.backgroundColor = [color, track];
+        charts.gauge.update();
+      }
+    }
+
+    function withAlpha(hex, a) {
+      const h = String(hex).replace('#', '');
+      if (h.length !== 6) return hex;
+      return 'rgba(' + parseInt(h.slice(0, 2), 16) + ',' + parseInt(h.slice(2, 4), 16) + ',' + parseInt(h.slice(4, 6), 16) + ',' + a + ')';
+    }
+
+    function renderTrend(chartData, fc) {
+      trendData = chartData.slice();
+      const labels = chartData.map(function (d) { return d.month; });
+      const scores = chartData.map(function (d) { return d.score; });
+      const noData = withAlpha(cssVar('--text-3'), 0.35);
+      const colors = chartData.map(function (d) {
+        if (d.open + d.closed === 0) return noData;            // month with no NCs logged
+        return d.score < TARGET ? cssVar('--danger') : cssVar('--accent');
+      });
+      const borders = colors.slice();
+      const widths = scores.map(function () { return 0; });
+      if (fc && fc.available) {
+        const fcColor = fc.value < TARGET ? cssVar('--danger') : cssVar('--accent');
+        labels.push(fc.nextLabel + ' (fc)');
+        scores.push(fc.value);
+        colors.push(withAlpha(fcColor, 0.28));
+        borders.push(fcColor);
+        widths.push(2);
+        trendData.push({ month: fc.nextLabel, score: fc.value, open: null, closed: null, forecast: true, low: fc.low, high: fc.high });
+      }
+      const grid = cssVar('--border');
+      const tick = cssVar('--text-3');
+      const targetLine = scores.map(function () { return TARGET; });
+
+      if (!charts.trend) {
+        charts.trend = new Chart($('complianceChart').getContext('2d'), {
+          data: {
+            labels: labels,
+            datasets: [
+              { type: 'bar', label: 'Compliance %', data: scores, backgroundColor: colors, borderColor: borders, borderWidth: widths, borderRadius: 10, borderSkipped: false, maxBarThickness: 38, order: 2 },
+              { type: 'line', label: 'Target', data: targetLine, borderColor: tick, borderDash: [6, 6], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 0, fill: false, order: 1 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#0b1437', titleColor: '#fff', bodyColor: '#e2e8f0', padding: 12, cornerRadius: 10, displayColors: false,
+                callbacks: {
+                  label: function (c) {
+                    if (c.datasetIndex === 1) return 'Target ' + TARGET + '%';
+                    const dp = trendData[c.dataIndex];
+                    if (dp.forecast) return 'Forecast ' + dp.score + '%  ·  likely ' + dp.low + '–' + dp.high + '%';
+                    if (dp.open + dp.closed === 0) return 'No NCs logged';
+                    return dp.score + '%  ·  Open ' + dp.open + '  ·  Closed ' + dp.closed;
+                  }
+                }
+              }
+            },
+            scales: {
+              y: { min: 0, max: 100, grid: { color: grid, drawBorder: false }, border: { display: false }, ticks: { color: tick, font: { family: 'Inter', size: 11 }, stepSize: 25, callback: function (v) { return v + '%'; } } },
+              x: { grid: { display: false }, border: { display: false }, ticks: { color: tick, font: { family: 'Inter', size: 12, weight: '600' } } }
+            },
+            onClick: function (e, elements) {
+              if (elements.length > 0 && !trendData[elements[0].index].forecast && isAdmin()) {
+                filterNotices(trendData[elements[0].index].month);
+                $('notice-search').scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }
+            },
+            animation: { duration: 800, easing: 'easeOutQuart' }
+          }
+        });
+      } else {
+        const c = charts.trend;
+        c.data.labels = labels;
+        c.data.datasets[0].data = scores;
+        c.data.datasets[0].backgroundColor = colors;
+        c.data.datasets[0].borderColor = borders;
+        c.data.datasets[0].borderWidth = widths;
+        c.data.datasets[1].data = targetLine;
+        c.update();
+      }
+    }
+
+    /* ============================================================
+       RENDER VIEW
+    ============================================================ */
+    function renderForecast(stats) {
+      const fc = stats.forecast;
+      const box = $('forecast-body');
+      if (!fc || !fc.available) {
+        $('forecast-sub').innerText = 'Linear trend forecast';
+        box.innerHTML = '<div class="fc-empty">' + ic('clock', 24) + '<div>Not enough history yet</div><span>A forecast appears once at least 3 months have audit data (' +
+          ((fc && fc.basedOn != null) ? fc.basedOn : 0) + ' so far).</span></div>';
+        return;
+      }
+      const color = scoreColor(fc.value);
+      const up = fc.delta >= 0;
+      const st = fc.value >= TARGET ? ['st-good', 'On track to meet target']
+        : (fc.value >= TARGET - 10 ? ['st-warn', 'May miss target'] : ['st-bad', 'Likely to miss target']);
+      $('forecast-sub').innerText = fc.nextLabel + ' · based on ' + fc.basedOn + ' months of data';
+      box.innerHTML =
+        '<div class="fc-score" style="color:' + color + '">' + fc.value.toFixed(1) + '%</div>' +
+        '<div class="fc-meta"><span class="trend-pill ' + (up ? 'trend-up' : 'trend-down') + '">' + ic(up ? 'up' : 'down', 13) +
+          '<span>' + (up ? '+' : '') + fc.delta.toFixed(1) + ' pts vs latest</span></span>' +
+          '<span class="status-chip ' + st[0] + '">' + st[1] + '</span></div>' +
+        '<div class="range-wrap"><div class="range-track">' +
+          '<div class="range-band" style="left:' + fc.low + '%; width:' + Math.max(fc.high - fc.low, 1) + '%; background:' + withAlpha(color, 0.3) + '"></div>' +
+          '<div class="range-target" style="left:' + TARGET + '%"></div>' +
+          '<div class="range-dot" style="left:' + fc.value + '%; background:' + color + '"></div>' +
+        '</div><div class="range-labels"><span>0%</span><span>100%</span></div></div>' +
+        '<p class="fc-note">Likely range <strong>' + fc.low + '–' + fc.high + '%</strong>. Trend ' +
+          (fc.slope >= 0 ? '+' : '') + fc.slope + ' pts per month. Dashed marker is the ' + TARGET + '% target.</p>';
+    }
+
+    function driverRows(list, color) {
+      if (!list || !list.length) return '<div class="drv-empty">No open NCs.</div>';
+      return list.map(function (d) {
+        return '<div class="drv-row"><div class="drv-top"><span class="drv-name" title="' + esc(d.name) + '">' + esc(d.name) +
+          '</span><span class="drv-val">' + d.open + '<em>' + d.share + '%</em></span></div>' +
+          '<div class="bar"><i style="width:' + d.share + '%; background:' + color + '"></i></div></div>';
+      }).join('');
+    }
+
+    function renderDrivers(stats) {
+      $('drv-sub').innerText = stats.openNCs + ' open NCs · ' + VIEWS[currentView].label;
+      $('drv-regions').innerHTML = driverRows(stats.driversRegion, VIEWS[currentView].color);
+      $('drv-categories').innerHTML = driverRows(stats.driversCategory, cssVar('--info'));
+    }
+
+    function renderInsights(viewKey) {
+      const el = $('insight-list');
+      if (!el) return;
+      const list = globalInsights.filter(function (i) { return viewKey === 'overview' || i.brand === viewKey; });
+      $('insight-count').innerText = list.length;
+      if (!list.length) {
+        el.innerHTML = '<div class="ins-empty">' + ic('check-circle', 24) + '<div>All clear</div><span>No forecast risks or anomalies detected for this view.</span></div>';
+        return;
+      }
+      const typeName = { forecast: 'Forecast risk', drop: 'Compliance drop', spike: 'NC surge', risk: 'TAT risk' };
+      const typeIcon = { forecast: 'alert', drop: 'down', spike: 'flame', risk: 'target' };
+      el.innerHTML = list.map(function (i) {
+        const brandName = i.brand === 'overview' ? 'Network' : (VIEWS[i.brand] ? VIEWS[i.brand].label : i.brand);
+        return '<div class="ins-item sev-' + esc(i.severity || 'medium') + '"><span class="ins-ic">' + ic(typeIcon[i.type] || 'alert', 15) + '</span>' +
+          '<div><div class="ins-top"><strong>' + esc(typeName[i.type] || 'Alert') + '</strong><span class="ins-brand">' + esc(brandName) + '</span></div>' +
+          '<p>' + esc(i.text) + '</p></div></div>';
+      }).join('');
+    }
+
+    /* ---- Predictive risk engine ---- */
+    function lvlClass(l) { return l === 'high' ? 'r-high' : (l === 'medium' ? 'r-med' : 'r-low'); }
+
+    function riskTable(rows) {
+      if (!rows.length) {
+        return '<div class="ins-empty">' + ic('check-circle', 24) + '<div>No at-risk open NCs</div><span>Nothing in this view is flagged as likely to breach TAT.</span></div>';
+      }
+      return '<table class="audit-table risk-table" style="min-width:560px"><thead><tr><th width="10%">Risk</th><th width="26%">Branch / category</th><th width="16%">RM</th><th width="8%">Age</th><th>Why flagged</th></tr></thead><tbody>' +
+        rows.map(function (r) {
+          return '<tr data-bkey="' + esc(r.branchKey) + '" title="Open branch scorecard"><td><span class="score-pill ' + lvlClass(r.level) + '">' + r.score + '</span></td>' +
+            '<td><strong>' + esc(r.branch) + '</strong><div class="sub-line">' + esc(r.category) + ' · ' + esc(r.brand) + '</div></td>' +
+            '<td>' + esc(r.rm || '—') + '</td><td>' + r.age + 'd</td>' +
+            '<td><ul class="reason-list">' + r.reasons.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></td></tr>';
+        }).join('') + '</tbody></table>';
+    }
+
+    function offRows(list) {
+      if (!list || !list.length) return '<div class="drv-empty">None above the threshold.</div>';
+      return list.map(function (d) {
+        return '<div class="drv-row"><div class="drv-top"><span class="drv-name" title="' + esc(d.name) + '">' + esc(d.name) +
+          '</span><span class="drv-val">' + d.rate + '%<em>' + d.oot + ' of ' + d.n + '</em></span></div>' +
+          '<div class="bar"><i style="width:' + Math.min(100, d.rate) + '%; background:var(--danger)"></i></div></div>';
+      }).join('');
+    }
+
+    function omForecastTable(f) {
+      if (!f || !f.rows || !f.rows.length) return '<div class="drv-empty">No out-of-TAT history to project from.</div>';
+      return '<table class="audit-table" style="min-width:0"><thead><tr><th>OM</th><th>Recent OOT</th><th>Forecast</th></tr></thead><tbody>' +
+        f.rows.map(function (o) {
+          const cls = o.change > 0 ? 'c-bad' : (o.change < 0 ? 'c-ok' : '');
+          const arrow = o.change > 0 ? '▲ ' : (o.change < 0 ? '▼ ' : '');
+          return '<tr><td><strong>' + esc(o.name) + '</strong></td><td style="color:var(--text-3)">' + o.history.join(' · ') + '</td>' +
+            '<td><strong>' + o.forecast + '</strong> <span class="' + cls + '">' + arrow + Math.abs(o.change) + '</span></td></tr>';
+        }).join('') + '</tbody></table>';
+    }
+
+    function renderRisk(viewKey) {
+      const sec = $('risk-section');
+      if (!sec) return;
+      const rk = globalRisk;
+      if (!rk || isUser()) { sec.style.display = 'none'; return; }
+      sec.style.display = '';
+
+      const label = VIEWS[viewKey].label;
+      const zero = { open: 0, breached: 0, high: 0, medium: 0, low: 0 };
+      const sum = viewKey === 'overview' ? rk.summary : (rk.byBrand[label] || zero);
+      const all = rk.topRisks.filter(function (r) { return viewKey === 'overview' || r.brand === label; });
+      const rows = all.slice(0, 8);
+
+      $('risk-count').innerText = sum.high + sum.medium;
+      $('risk-sub').innerText = (viewKey === 'overview' ? 'All open NCs' : label + ' open NCs') + ' · ' + sum.open + ' open';
+      $('risk-chips').innerHTML =
+        '<span class="rchip r-high"><b>' + sum.high + '</b>High risk</span>' +
+        '<span class="rchip r-med"><b>' + sum.medium + '</b>Medium</span>' +
+        '<span class="rchip r-low"><b>' + sum.low + '</b>Low</span>' +
+        '<span class="rchip r-brk"><b>' + sum.breached + '</b>Already out of TAT</span>';
+      $('risk-table').innerHTML = riskTable(rows);
+      $('risk-note').innerText = 'Showing the ' + rows.length + ' highest scores. Open NCs here are not limited by the month filter. Base OOT rate in your scope: ' +
+        rk.baseRate + '%. ' + rk.method + ' It is an estimate, not a guarantee. Click a row for the branch scorecard.';
+
+      $('off-branches').innerHTML = offRows(rk.offenders.branches);
+      $('off-cats').innerHTML = offRows(rk.offenders.categories);
+      $('omf-title').innerText = 'OM OOT outlook · ' + rk.omForecast.label;
+      $('omf-body').innerHTML = omForecastTable(rk.omForecast);
+      $('oot-sub').innerText = 'Repeat offenders cover every brand · outlook uses ' + rk.omForecast.basis;
+    }
+
+    function renderBrandList() {
+      const keys = Object.keys(VIEWS).filter(function (k) { return k !== 'overview'; });
+      const max = Math.max.apply(null, keys.map(function (k) { return globalStatsData[k].completed; }).concat([1]));
+      const clickable = canTabs();
+      const html = keys.map(function (k) {
+        const s = globalStatsData[k];
+        const pct = Math.round((s.completed / max) * 100);
+        const score = parseFloat(s.compliance) || 0;
+        const hasData = s.completed > 0;
+        const color = hasData ? scoreColor(score) : cssVar('--text-3');
+        return '<div class="brand-row' + (clickable ? ' clickable' : '') + (k === currentView ? ' current' : '') + '" data-view="' + k + '">' +
+          '<span class="brand-dot" style="background:' + VIEWS[k].color + '"></span>' +
+          '<div class="brand-main"><div class="brand-top"><span class="brand-nm">' + esc(VIEWS[k].label) + '</span><span class="brand-ct">' + s.completed + '</span></div>' +
+          '<div class="bar"><i style="width:' + pct + '%; background:' + VIEWS[k].color + '"></i></div></div>' +
+          '<span class="brand-sc" style="color:' + color + '">' + (hasData ? esc(s.compliance) : '—') + '</span></div>';
+      }).join('');
+      $('brand-list').innerHTML = html;
+    }
+
+    // RM-wise / OM-wise / Branch-wise tables. The server already scopes the data; this only picks what to show.
+    function peopleTable(rows) {
+      if (!rows || !rows.length) return '<p class="drv-empty" style="padding:8px 0">No data yet.</p>';
+      return '<div class="table-wrap"><table class="audit-table"><thead><tr><th>Name</th><th>Audits</th><th>Open</th><th>Closed</th><th>Out of TAT</th><th>Compliance</th></tr></thead><tbody>' +
+        rows.map(function (x) {
+          return '<tr><td><strong>' + esc(x.name) + '</strong></td><td>' + x.audits + '</td><td><strong>' + x.open + '</strong></td><td>' + x.closed +
+            '</td><td>' + x.oot + '</td><td class="' + scoreClass(x.compliance) + '">' + x.compliance + '%</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+
+    function renderPeople(viewKey) {
+      const card = $('people-card');
+      if (!card) return;
+      const p = globalPeople || {};
+      const secs = [];
+      if (viewKey === 'overview') {
+        if (activeRole === 'admin') {
+          secs.push(['RM-wise', 'Each RM’s NCs, taken from the RM data column in the trackers. Most open first.', p.rm]);
+          secs.push(['OM-wise', 'Branches grouped by OM from the OM Mapping sheet. “Unassigned” means a branch has no OM yet.', p.om]);
+        } else if (activeRole === 'rm') {
+          secs.push(['OM-wise', 'Your NCs grouped by the OM who owns each branch.', p.om]);
+        } else if (activeRole === 'om') {
+          secs.push(['Branch-wise', 'Your branches, most open NCs first.', p.branch]);
+        }
+      }
+      if (!secs.length) { card.style.display = 'none'; return; }
+      card.style.display = '';
+      $('people-body').innerHTML = secs.map(function (s) {
+        return '<div class="people-sec"><div class="drv-title" style="margin-bottom:4px">' + esc(s[0]) + '</div><p class="card-sub" style="margin:0 0 10px">' + esc(s[1]) + '</p>' + peopleTable(s[2]) + '</div>';
+      }).join('');
+    }
+
+    function renderView(viewKey, skipAnim) {
+      if (!globalStatsData || !globalStatsData[viewKey]) return;
+      const stats = globalStatsData[viewKey];
+      const v = VIEWS[viewKey];
+
+      $('metric-completed-title').innerText = v.title + ' Audits Completed';
+      $('view-chip').innerText = v.label;
+      animateNumber('stat-completed', stats.completed);
+      animateNumber('stat-open-ncs', stats.openNCs);
+      animateNumber('stat-closed-ncs', stats.closedNCs);
+      animateNumber('stat-intat', stats.intatCount);
+      animateNumber('stat-oot', stats.ootCount);
+
+      const score = parseFloat(stats.compliance) || 0;
+      const scoreEl = $('stat-compliance');
+      scoreEl.style.color = scoreColor(score);
+      animateNumber('stat-compliance', score, true);
+
+      const chip = $('status-chip');
+      if (score >= TARGET) { chip.className = 'status-chip st-good'; chip.innerText = 'On target · ' + TARGET + '%'; }
+      else if (score >= TARGET - 10) { chip.className = 'status-chip st-warn'; chip.innerText = 'Near target · ' + TARGET + '%'; }
+      else { chip.className = 'status-chip st-bad'; chip.innerText = 'Below target · ' + TARGET + '%'; }
+
+      const trendEl = $('stat-compliance-trend');
+      trendEl.className = 'trend-pill ' + (stats.isTrendPositive ? 'trend-up' : 'trend-down');
+      trendEl.innerHTML = ic(stats.isTrendPositive ? 'up' : 'down', 13) + '<span>' + esc(stats.trend) + ' vs last month</span>';
+
+      renderBrandList();
+      renderGauge(score);
+      renderTrend(stats.chartData, stats.forecast);
+      renderForecast(stats);
+      renderDrivers(stats);
+      renderInsights(viewKey);
+      renderRisk(viewKey);
+      renderPeople(viewKey);
+      setActiveNav();
+    }
+
+    function replayAnimations() {
+      document.querySelectorAll('#home-view .animate-item').forEach(function (item) {
+        item.classList.remove('animate-item');
+        void item.offsetWidth;
+        item.classList.add('animate-item');
+      });
+    }
+
+    function switchDashboardView(viewKey) {
+      if (!VIEWS[viewKey]) return;
+      currentView = viewKey;
+      showHome();
+      renderView(viewKey);
+    }
+
+    /* ============================================================
+       PANES, MODULES, MAP & ALL NC DATA
+    ============================================================ */
+    function showPane(p) {
+      $('home-view').style.display = p === 'home' ? 'block' : 'none';
+      $('nc-view').style.display = p === 'nc' ? 'block' : 'none';
+      $('geo-view').style.display = p === 'geo' ? 'block' : 'none';
+      $('module-frame-view').style.display = p === 'module' ? 'flex' : 'none';
+      $('main-scroll-area').style.padding = p === 'module' ? '20px 24px 24px' : '';
+      if (p !== 'module') $('module-frame').src = 'about:blank';
+    }
+
+    function showHome() {
+      const wasElsewhere = currentModuleKey !== null;
+      currentModuleKey = null;
+      showPane('home');
+      setActiveNav();
+      if (wasElsewhere) {
+        replayAnimations();
+        if (globalStatsData) { destroyCharts(); renderView(currentView); }
+      }
+    }
+
+    function openModule(linkKey) {
+      toggleSidebar(false);
+      if (linkKey === 'home') { currentView = 'overview'; showHome(); renderView('overview'); return; }
+
+      const url = auditLinks[linkKey];
+      const mod = MODULES.filter(function (m) { return m.key === linkKey; })[0];
+      if (!url || !mod) { showToast('Module pending configuration.', true); return; }
+      if (!canOpenModule(mod)) { showToast('This module is for admin logins only.', true); return; }
+
+      // Pages that refuse to load inside an iframe (e.g. Google Sheets) open in a new tab instead
+      if (mod.external) {
+        window.open(url, '_blank', 'noopener');
+        google.script.run.logModuleAccess(activeToken, mod.label);
+        return;
+      }
+
+      currentModuleKey = linkKey;
+      showPane('module');
+      $('module-title').innerText = mod.label;
+      $('module-ext').href = url;
+      $('frame-loader').classList.remove('hide');
+      $('module-frame').src = url;
+      setActiveNav();
+      google.script.run.logModuleAccess(activeToken, mod.label);
+    }
+
+    function onFrameLoad() {
+      const f = $('module-frame');
+      if (f.src && f.src !== 'about:blank' && f.src.indexOf('about:blank') === -1) $('frame-loader').classList.add('hide');
+    }
+    function reloadModule() {
+      const f = $('module-frame');
+      if (!currentModuleKey || currentModuleKey === NC_KEY || currentModuleKey === GEO_KEY) return;
+      $('frame-loader').classList.remove('hide');
+      const u = auditLinks[currentModuleKey];
+      f.src = 'about:blank';
+      setTimeout(function () { f.src = u; }, 50);
+    }
+
+    /* ---- Map & branches ---- */
+    function openGeo() {
+      if (isUser()) { showToast('Your login cannot open the map.', true); return; }
+      toggleSidebar(false);
+      currentModuleKey = GEO_KEY;
+      showPane('geo');
+      setActiveNav();
+      drawGeo();
+    }
+
+    function ensureMap() {
+      if (geoMap) return true;
+      if (typeof L === 'undefined') return false;
+      geoMap = L.map('geo-map', { zoomControl: true }).setView([22.5, 79], 5);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }).addTo(geoMap);
+      geoLayer = L.layerGroup().addTo(geoMap);
+      return true;
+    }
+
+    function setGeoMode(mode) {
+      geoMode = mode === 'heat' ? 'heat' : 'pins';
+      document.querySelectorAll('#geo-mode .seg-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.mode === geoMode); });
+      drawMap(false);
+    }
+
+    function drawMap(fit) {
+      if (!ensureMap()) {
+        $('geo-map').innerHTML = '<div class="ins-empty">' + ic('alert', 24) + '<div>The map library could not load</div><span>Check your connection. Leaderboards and scorecards still work.</span></div>';
+        return;
+      }
+      geoLayer.clearLayers();
+      const pts = (globalGeo.branches || []).filter(function (b) { return b.lat != null && b.lng != null; });
+      const maxOpen = Math.max.apply(null, pts.map(function (b) { return b.open; }).concat([1]));
+      const bounds = [];
+      pts.forEach(function (b) {
+        const has = b.open + b.closed > 0;
+        let m;
+        if (geoMode === 'heat') {
+          const w = b.open / maxOpen;
+          m = L.circleMarker([b.lat, b.lng], { radius: 14 + Math.sqrt(w) * 34, stroke: false, fillColor: '#ef4444', fillOpacity: 0.12 + 0.3 * w });
+        } else {
+          m = L.circleMarker([b.lat, b.lng], { radius: Math.min(22, 6 + Math.sqrt(b.open) * 2.2), color: '#ffffff', weight: 1.5,
+            fillColor: has ? scoreColor(b.compliance) : cssVar('--text-3'), fillOpacity: 0.88 });
+        }
+        m.bindTooltip('<strong>' + esc(b.name) + '</strong><br>' + (has ? b.compliance + '% compliance · ' : '') + b.open + ' open · ' + b.oot + ' OOT', { direction: 'top' });
+        m.on('click', function () { openBranch(b.key); });
+        m.addTo(geoLayer);
+        bounds.push([b.lat, b.lng]);
+      });
+      if (fit && bounds.length) geoMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 9 });
+    }
+
+    function lbList(title, items) {
+      if (!items.length) return '';
+      return '<div class="people-sec"><div class="drv-title">' + esc(title) + '</div>' + items.map(function (x, i) {
+        return '<div class="lb-row"' + (x.key ? ' data-bkey="' + esc(x.key) + '" tabindex="0"' : ' style="cursor:default"') + '>' +
+          '<span class="lb-rank">' + (i + 1) + '</span><div class="lb-main"><div class="lb-name" title="' + esc(x.name) + '">' + esc(x.name) + '</div><div class="lb-sub">' + esc(x.sub) + '</div></div>' +
+          '<span class="lb-score ' + scoreClass(x.score) + '">' + x.score + '%</span></div>';
+      }).join('') + '</div>';
+    }
+
+    function buildLeaderboards() {
+      const out = [];
+      const elig = (globalGeo.branches || []).filter(function (b) { return b.open + b.closed > 0; });
+      const toItem = function (b) { return { key: b.key, name: b.name, sub: b.open + ' open · ' + b.oot + ' OOT' + (b.om ? ' · ' + b.om : ''), score: b.compliance }; };
+      const best = elig.slice().sort(function (a, b) { return (b.compliance - a.compliance) || (a.open - b.open); });
+      if (best.length <= 8) {
+        out.push(lbList('Branches, best to worst', best.map(toItem)));
+      } else {
+        out.push(lbList('Top branches', best.slice(0, 8).map(toItem)));
+        out.push(lbList('Needs attention', best.slice(-8).reverse().map(toItem)));
+      }
+      const p = globalPeople || {};
+      const person = function (x) { return { name: x.name, sub: x.open + ' open · ' + x.oot + ' OOT', score: x.compliance }; };
+      const rank = function (rows) {
+        return (rows || []).filter(function (x) { return x.open + x.closed > 0 && x.name !== 'Unassigned'; })
+          .sort(function (a, b) { return (b.compliance - a.compliance) || (a.open - b.open); }).slice(0, 8).map(person);
+      };
+      if (activeRole === 'admin') {
+        out.push(lbList('RM leaderboard', rank(p.rm)));
+        out.push(lbList('OM leaderboard', rank(p.om)));
+      } else if (activeRole === 'rm') {
+        out.push(lbList('OM leaderboard (your NCs)', rank(p.om)));
+      }
+      const html = out.join('');
+      return html || '<p class="drv-empty">No NC data in this period yet.</p>';
+    }
+
+    function fillCompareSelects() {
+      const a = $('cmp-a'), b = $('cmp-b');
+      if (!a || !b) return;
+      const prevA = a.value, prevB = b.value;
+      const opts = (availableMonths || []).map(function (m) { return '<option value="' + esc(m.key) + '">' + esc(m.label) + '</option>'; }).join('');
+      a.innerHTML = opts; b.innerHTML = opts;
+      const keys = (availableMonths || []).map(function (m) { return m.key; });
+      if (keys.length) {
+        b.value = keys.indexOf(prevB) >= 0 ? prevB : keys[0];
+        a.value = keys.indexOf(prevA) >= 0 ? prevA : (keys[1] || keys[0]);
+      }
+    }
+
+    function drawGeo() {
+      const g = globalGeo || { branches: [], mapped: 0, total: 0 };
+      $('geo-sub').innerText = g.total + ' branches in your scope · ' + g.mapped + ' on the map';
+      $('geo-map-sub').innerText = 'Click a branch for its scorecard · ' + (selectedMonth === 'ALL' ? 'All months' : ($('geo-month').selectedOptions[0] ? $('geo-month').selectedOptions[0].text : selectedMonth));
+      const un = g.total - g.mapped;
+      $('geo-unmapped').innerText = g.total === 0
+        ? 'No branches found for this login and period.'
+        : (g.mapped === 0
+          ? 'No branch has coordinates yet. ' + (isAdmin() ? 'Use “Locate branches on the map” below, or type Latitude / Longitude into the OM Mapping tab.' : 'Ask your admin to add branch coordinates.')
+          : (un > 0 ? un + ' branches have no coordinates yet and are not on the map. They still appear in the leaderboards.' : ''));
+      $('lb-body').innerHTML = buildLeaderboards();
+      fillCompareSelects();
+      hydrateIcons($('geo-view'));
+      setTimeout(function () {
+        if (currentModuleKey !== GEO_KEY) return;
+        if (ensureMap()) geoMap.invalidateSize();
+        drawMap(!geoFitted);
+        geoFitted = true;
+      }, 60);
+    }
+
+    /* ---- Branch scorecard drawer ---- */
+    function closeDrawer() {
+      $('drawer').classList.remove('open');
+      $('drawer-scrim').classList.remove('show');
+      BR.seq++;
+    }
+
+    function openBranch(key) {
+      if (!key || isUser() || !activeToken) return;
+      $('drawer').classList.add('open');
+      $('drawer-scrim').classList.add('show');
+      $('drawer-body').innerHTML = '<div class="ins-empty"><span class="spinner dark" style="width:24px;height:24px;border-width:3px"></span><div>Loading scorecard…</div></div>';
+      const seq = ++BR.seq;
+      google.script.run
+        .withSuccessHandler(function (d) {
+          if (seq !== BR.seq) return;
+          if (d && d.error === 'SESSION_EXPIRED') { closeDrawer(); sessionExpired(); return; }
+          if (!d || d.error) {
+            $('drawer-body').innerHTML = '<div class="drawer-head"><h3 class="drawer-title">Scorecard</h3><button class="icon-btn" onclick="closeDrawer()" aria-label="Close">' + ic('x', 16) + '</button></div>' +
+              '<div class="ins-empty">' + ic('alert', 24) + '<div>Could not load this branch</div><span>' + (d && d.error === 'NOT_FOUND' ? 'No NC rows were found for it in your scope.' : 'Please try again.') + '</span></div>';
+            return;
+          }
+          drawBranch(d);
+        })
+        .withFailureHandler(function () {
+          if (seq !== BR.seq) return;
+          $('drawer-body').innerHTML = '<div class="ins-empty">' + ic('alert', 24) + '<div>Network error</div><span>Close this panel and try again.</span></div>';
+        })
+        .getBranchDetail(activeToken, key, selectedMonth);
+    }
+
+    function drawBranch(d) {
+      const t = d.totals;
+      const meta = [];
+      if (d.regions && d.regions.length) meta.push(d.regions.join(', '));
+      if (d.om) meta.push('OM: ' + d.om);
+      if (d.rms && d.rms.length) meta.push('RM: ' + d.rms.join(', '));
+
+      let h = '<div class="drawer-head"><div><div class="drv-title" style="margin:0 0 4px">Branch scorecard · ' + esc(d.month) + '</div>' +
+        '<h3 class="drawer-title">' + esc(d.name) + '</h3><p class="card-sub">' + esc(meta.join(' · ') || 'No owner details') + '</p>' +
+        (d.rank ? '<span class="rank-chip">' + ic('target', 13) + 'Rank ' + d.rank + ' of ' + d.rankOf + ' by compliance</span>' : '') +
+        '</div><button class="icon-btn" onclick="closeDrawer()" aria-label="Close">' + ic('x', 16) + '</button></div>';
+
+      h += '<div class="mini-kpis">' +
+        '<div class="mini-kpi"><b class="' + scoreClass(t.compliance) + '">' + t.compliance + '%</b><span>Compliance</span></div>' +
+        '<div class="mini-kpi"><b>' + t.open + '</b><span>Open</span></div>' +
+        '<div class="mini-kpi"><b>' + t.closed + '</b><span>Closed</span></div>' +
+        '<div class="mini-kpi"><b class="' + (t.oot > 0 ? 'c-bad' : '') + '">' + t.oot + '</b><span>Out of TAT</span></div>' +
+        '<div class="mini-kpi"><b>' + t.visits + '</b><span>Audit dates</span></div></div>';
+
+      h += '<div class="drv-title">Compliance, last 6 months</div><div class="mini-bars">' + d.trend.map(function (m) {
+        const has = m.open + m.closed > 0;
+        const ht = has ? Math.max(6, m.score) : 4;
+        return '<div class="mb" title="' + esc(m.month) + (has ? ': ' + m.score + '% (' + m.open + ' open, ' + m.closed + ' closed)' : ': no NCs') + '"><div class="mb-area"><div class="mb-bar" style="height:' + ht + '%; background:' + (has ? scoreColor(m.score) : cssVar('--border')) + '"></div></div><span>' + esc(m.month) + '</span></div>';
+      }).join('') + '</div>';
+
+      h += '<div class="drv-title">Open NCs by category</div>';
+      h += d.categories.length ? driverRows(d.categories.filter(function (c) { return c.open > 0; }), VIEWS[currentView] ? VIEWS[currentView].color : cssVar('--accent')) : '<div class="drv-empty">No NCs.</div>';
+      if (d.categories.length && !d.categories.some(function (c) { return c.open > 0; })) h += '<div class="drv-empty">No open NCs by category.</div>';
+
+      h += '<div class="drv-title" style="margin-top:20px">By brand</div>';
+      h += d.brands.length ? '<div class="table-wrap"><table class="audit-table" style="min-width:0"><thead><tr><th>Brand</th><th>Open</th><th>Closed</th></tr></thead><tbody>' +
+        d.brands.map(function (b) { return '<tr><td>' + esc(b.name) + '</td><td><strong>' + b.open + '</strong></td><td>' + b.closed + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="drv-empty">No brand data.</div>';
+
+      h += '<div class="drv-title" style="margin-top:20px">Open NCs, oldest first' + (d.openTotal > d.openNCs.length ? ' (showing ' + d.openNCs.length + ' of ' + d.openTotal + ')' : '') + '</div>';
+      h += d.openNCs.length ? '<div class="table-wrap"><table class="audit-table" style="min-width:0"><thead><tr><th>Audit date</th><th>Category</th><th>RM</th><th>Age</th><th>TAT</th></tr></thead><tbody>' +
+        d.openNCs.map(function (o) {
+          return '<tr><td>' + esc(o.date || '—') + '</td><td>' + esc(o.category) + '<div class="sub-line">' + esc(o.brand) + '</div></td><td>' + esc(o.rm || '—') + '</td><td>' + o.age + 'd</td>' +
+            '<td class="' + (o.tat === 'OOT' ? 'c-bad' : (o.tat === 'INTAT' ? 'c-ok' : '')) + '">' + esc(o.tat || '—') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' : '<div class="drv-empty">No open NCs.</div>';
+
+      $('drawer-body').innerHTML = h;
+      $('drawer').scrollTop = 0;
+    }
+
+    /* ---- Month comparison ---- */
+    function runCompare() {
+      const a = $('cmp-a').value, b = $('cmp-b').value;
+      if (!a || !b || a === b) { showToast('Pick two different months.', true); return; }
+      const btn = $('cmp-go');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Comparing…';
+      google.script.run
+        .withSuccessHandler(function (r) {
+          btn.disabled = false; btn.innerText = 'Compare';
+          if (r && r.error === 'SESSION_EXPIRED') { sessionExpired(); return; }
+          if (!r || r.error) { showToast('Could not compare those months.', true); return; }
+          drawCompare(r);
+        })
+        .withFailureHandler(function () {
+          btn.disabled = false; btn.innerText = 'Compare';
+          showToast('Network error while comparing.', true);
+        })
+        .compareMonths(activeToken, a, b);
+    }
+
+    function deltaCell(v, invert) {
+      if (!v) return '<span style="color:var(--text-3)">0</span>';
+      const good = invert ? v < 0 : v > 0;
+      return '<span class="' + (good ? 'delta-up' : 'delta-down') + '">' + (v > 0 ? '▲ +' : '▼ ') + (Math.round(v * 10) / 10) + '</span>';
+    }
+
+    function moverList(title, list) {
+      let h = '<div><div class="drv-title">' + esc(title) + '</div>';
+      if (!list.length) return h + '<div class="drv-empty">None.</div></div>';
+      h += list.map(function (m) {
+        return '<div class="lb-row" data-bkey="' + esc(m.key) + '" tabindex="0"><div class="lb-main"><div class="lb-name" title="' + esc(m.name) + '">' + esc(m.name) + '</div><div class="lb-sub">' + m.from + '% → ' + m.to + '% · ' + m.open + ' open</div></div>' +
+          '<span class="lb-score">' + deltaCell(m.delta, false) + '</span></div>';
+      }).join('');
+      return h + '</div>';
+    }
+
+    function drawCompare(r) {
+      let h = '<div class="table-wrap"><table class="audit-table" style="min-width:640px"><thead><tr><th>View</th><th>' + esc(r.a.label) + '</th><th>' + esc(r.b.label) + '</th><th>Change</th><th>Open NCs</th><th>Out of TAT</th></tr></thead><tbody>';
+      r.rows.forEach(function (x) {
+        const none = x.a.open + x.a.closed + x.b.open + x.b.closed === 0;
+        h += '<tr><td><strong>' + esc(x.label) + '</strong></td>' +
+          '<td class="' + scoreClass(x.a.compliance) + '">' + (x.a.open + x.a.closed ? x.a.compliance + '%' : '—') + '</td>' +
+          '<td class="' + scoreClass(x.b.compliance) + '">' + (x.b.open + x.b.closed ? x.b.compliance + '%' : '—') + '</td>' +
+          '<td>' + (none ? '—' : deltaCell(x.delta, false) + ' pts') + '</td>' +
+          '<td>' + x.a.open + ' → ' + x.b.open + ' ' + deltaCell(x.b.open - x.a.open, true) + '</td>' +
+          '<td>' + x.a.oot + ' → ' + x.b.oot + ' ' + deltaCell(x.b.oot - x.a.oot, true) + '</td></tr>';
+      });
+      h += '</tbody></table></div><div class="cmp-cols">' + moverList('Most improved branches', r.improved) + moverList('Biggest declines', r.declined) + '</div>';
+      $('cmp-body').innerHTML = h;
+    }
+
+    /* ---- Admin tools ---- */
+    function runGeocodeUI() {
+      const b = $('btn-geocode');
+      b.disabled = true;
+      b.innerHTML = '<span class="spinner dark"></span> Locating…';
+      google.script.run
+        .withSuccessHandler(function (r) {
+          b.disabled = false; b.innerHTML = ic('pin', 14) + 'Locate branches on the map';
+          if (!r || !r.success) { showToast((r && r.error) || 'Could not locate branches.', true); return; }
+          $('admin-out').innerText = 'Located ' + r.done + ' branches' + (r.failed ? ', ' + r.failed + ' not found (they are marked NOT FOUND in the OM Mapping tab; type their coordinates there)' : '') +
+            (r.pending ? '. ' + r.pending + ' still waiting: run it again.' : '.') + (r.note ? ' ' + r.note : '') + ' Refresh to see them on the map.';
+          showToast('Located ' + r.done + ' branches');
+          fetchDashboardLiveUpdates(false);
+        })
+        .withFailureHandler(function () {
+          b.disabled = false; b.innerHTML = ic('pin', 14) + 'Locate branches on the map';
+          showToast('Network error while locating.', true);
+        })
+        .runGeocode(activeToken);
+    }
+
+    function sendPacksUI() {
+      const b = $('btn-packs'), lab = $('btn-packs-label');
+      if (!packsArmed) {
+        lab.innerText = 'Click again to confirm';
+        packsArmed = setTimeout(function () { packsArmed = null; lab.innerText = 'Send OM PDF packs'; }, 4000);
+        return;
+      }
+      clearTimeout(packsArmed); packsArmed = null;
+      b.disabled = true;
+      lab.innerText = 'Building packs…';
+      google.script.run
+        .withSuccessHandler(function (r) {
+          b.disabled = false; lab.innerText = 'Send OM PDF packs';
+          if (!r || !r.success) { showToast((r && r.error) || 'Could not build the packs.', true); return; }
+          $('admin-out').innerHTML = esc('Packs for ' + r.month + ': saved ' + r.saved + ', emailed ' + r.sent + (r.noEmail ? ', ' + r.noEmail + ' OMs have no email in the Users tab' : '') + (r.failed ? ', ' + r.failed + ' failed' : '') + '. ') +
+            '<a href="' + esc(r.url) + '" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Open the Drive folder</a>';
+          showToast('OM packs ready: ' + r.sent + ' emailed');
+        })
+        .withFailureHandler(function () {
+          b.disabled = false; lab.innerText = 'Send OM PDF packs';
+          showToast('Network error while building packs.', true);
+        })
+        .sendOmPacksNow(activeToken, selectedMonth);
+    }
+
+    /* ---- All NC data ---- */
+    // Output columns: Region, Brand, then tracker columns A to V. C=4, I=10, J=11, L=13, N=15
+    const NCI = { zone: 4, cat: 10, month: 11, status: 13, tat: 15 };
+    function ncBlankFilters() { return { q: '', brand: '', region: '', cat: '', zone: '', month: '', status: '', tat: '' }; }
+    let NC = { D: null, H: [], busy: false, f: ncBlankFilters(), page: 0, per: 100, url: '' };
+
+    function openNC() {
+      if (isUser()) { showToast('Your login cannot open the NC data.', true); return; }
+      toggleSidebar(false);
+      currentModuleKey = NC_KEY;
+      showPane('nc');
+      setActiveNav();
+      drawNC();
+      if (!NC.D) loadNC();
+    }
+
+    function loadNC(force) {
+      if (NC.busy || !activeToken) return;
+      NC.busy = true;
+      const rb = $('nc-reload');
+      if (force && rb) rb.disabled = true;
+      google.script.run
+        .withSuccessHandler(function (d) {
+          NC.busy = false;
+          if (rb) rb.disabled = false;
+          if (d && d.error === 'SESSION_EXPIRED') { sessionExpired(); return; }
+          if (!d || d.error) {
+            showToast(d && d.error === 'FORBIDDEN' ? 'Your login cannot open the NC data.' : 'Could not load the NC data.', true);
+            return;
+          }
+          NC.D = d;
+          NC.page = 0;
+          NC.H = d.rows.map(function (r) { return r.join(' ').toLowerCase(); });
+          if (currentModuleKey === NC_KEY) drawNC();
+          if (force) showToast('NC data reloaded');
+        })
+        .withFailureHandler(function () {
+          NC.busy = false;
+          if (rb) rb.disabled = false;
+          showToast('Could not load the NC data. Try again.', true);
+        })
+        .getNCData(activeToken);
+    }
+
+    function drawNC() {
+      const box = $('nc-body'), D = NC.D;
+      if (!D) {
+        box.innerHTML = '<div class="ins-empty"><span class="spinner dark" style="width:24px;height:24px;border-width:3px"></span><div>Loading NC data…</div></div>';
+        return;
+      }
+      const reg = [], br = [], cat = [], zn = [], mo = [];
+      D.rows.forEach(function (r) {
+        if (reg.indexOf(r[0]) < 0) reg.push(r[0]);
+        if (br.indexOf(r[1]) < 0) br.push(r[1]);
+        const c = r[NCI.cat], z = r[NCI.zone], m = r[NCI.month];
+        if (c && cat.indexOf(c) < 0) cat.push(c);
+        if (z && zn.indexOf(z) < 0) zn.push(z);
+        if (m && mo.indexOf(m) < 0) mo.push(m);
+      });
+      br.sort(); cat.sort(); zn.sort();
+      const opts = function (a, all) { return '<option value="">' + all + '</option>' + a.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join(''); };
+      box.innerHTML =
+        '<div class="nc-bar" data-html2canvas-ignore>' +
+          '<div class="search-wrap"><span class="lead-ic" data-ic="search" data-size="15"></span><input type="text" id="ncq" class="search-input" placeholder="Search any column" aria-label="Search any column"></div>' +
+          '<select class="nc-select" id="ncg" aria-label="Category">' + opts(cat, 'All categories') + '</select>' +
+          '<select class="nc-select" id="ncb" aria-label="Brand">' + opts(br, 'All brands') + '</select>' +
+          '<select class="nc-select" id="ncz" aria-label="Zone">' + opts(zn, 'All zones') + '</select>' +
+          '<select class="nc-select" id="ncm" aria-label="Month">' + opts(mo, 'All months') + '</select>' +
+          '<select class="nc-select" id="ncr" aria-label="Region">' + opts(reg, 'All regions') + '</select>' +
+          '<select class="nc-select" id="ncs" aria-label="Status">' + opts(['Open', 'Closed'], 'Open and closed') + '</select>' +
+          '<select class="nc-select" id="nct" aria-label="Turnaround">' + opts(['INTAT', 'OOT'], 'Any turnaround') + '</select>' +
+          '<button class="filter-btn" id="ncc"><span data-ic="x" data-size="13"></span>Clear filters</button>' +
+        '</div>' +
+        '<div class="drv-title">By category</div><p class="card-sub" style="margin:-6px 0 10px" data-html2canvas-ignore>Click a category to filter the table. Counts follow the other filters.</p>' +
+        '<div class="nc-scroll nc-cat" id="nccat" style="max-height:260px; margin-bottom:18px"></div>' +
+        '<p class="card-sub" id="ncinfo" style="margin:0 0 10px"></p>' +
+        '<div class="nc-scroll" id="nctab"></div><div class="nc-pager" id="ncpg" data-html2canvas-ignore></div>';
+      hydrateIcons(box);
+
+      const f = NC.f;
+      const map = { ncq: 'q', ncg: 'cat', ncb: 'brand', ncz: 'zone', ncm: 'month', ncr: 'region', ncs: 'status', nct: 'tat' };
+      Object.keys(map).forEach(function (id) {
+        const el = $(id);
+        el.value = f[map[id]];
+        el.addEventListener(id === 'ncq' ? 'input' : 'change', function () { f[map[id]] = el.value.trim(); NC.page = 0; renderNC(); });
+      });
+      $('ncc').onclick = function () { NC.f = ncBlankFilters(); NC.page = 0; drawNC(); };
+      renderNC();
+    }
+
+    function renderNC() {
+      const D = NC.D, f = NC.f, q = f.q.toLowerCase(), idx = [], cats = {};
+      for (let i = 0; i < D.rows.length; i++) {
+        const r = D.rows[i];
+        if (f.brand && r[1] !== f.brand) continue;
+        if (f.region && r[0] !== f.region) continue;
+        if (f.status && String(r[NCI.status]).toUpperCase() !== f.status.toUpperCase()) continue;
+        if (f.tat && String(r[NCI.tat]).toUpperCase().replace(/\s+/g, '').indexOf(f.tat) !== 0) continue;
+        if (f.zone && r[NCI.zone] !== f.zone) continue;
+        if (f.month && r[NCI.month] !== f.month) continue;
+        if (q && NC.H[i].indexOf(q) < 0) continue;
+        const cn = r[NCI.cat] || '(no category)';
+        const o = cats[cn] || (cats[cn] = { t: 0, o: 0, c: 0, x: 0 });
+        const st = String(r[NCI.status]).toUpperCase();
+        o.t++;
+        if (st === 'OPEN') o.o++;
+        if (st === 'CLOSED') o.c++;
+        if (String(r[NCI.tat]).toUpperCase().indexOf('OOT') === 0) o.x++;
+        if (f.cat && r[NCI.cat] !== f.cat) continue;
+        idx.push(i);
+      }
+
+      const names = Object.keys(cats).sort(function (a, b) { return cats[b].o - cats[a].o; });
+      $('nccat').innerHTML = '<table class="nc-table"><thead><tr><th>Category</th><th>Total</th><th>Open</th><th>Closed</th><th>Out of TAT</th></tr></thead><tbody>' +
+        (names.length ? names.map(function (n) {
+          const o = cats[n];
+          return '<tr data-c="' + esc(n) + '" tabindex="0"' + (f.cat === n ? ' class="sel"' : '') + '><td>' + esc(n) + '</td><td>' + o.t + '</td><td><strong>' + o.o + '</strong></td><td>' + o.c + '</td><td>' + o.x + '</td></tr>';
+        }).join('') : '<tr><td colspan="5" class="empty-row">No NCs match these filters.</td></tr>') + '</tbody></table>';
+      $('nccat').querySelectorAll('tr[data-c]').forEach(function (t) {
+        const go = function () { f.cat = f.cat === t.dataset.c ? '' : t.dataset.c; $('ncg').value = f.cat; NC.page = 0; renderNC(); };
+        t.onclick = go;
+        t.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+      });
+
+      const pages = Math.max(1, Math.ceil(idx.length / NC.per));
+      if (NC.page >= pages) NC.page = pages - 1;
+      const from = NC.page * NC.per, slice = idx.slice(from, from + NC.per);
+      let h;
+      if (!slice.length) {
+        h = '<p class="empty-row" style="padding:28px">No rows match these filters. Clear a filter to see more.</p>';
+      } else {
+        h = '<table class="nc-table"><thead><tr>' + D.header.map(function (x) { return '<th scope="col">' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>';
+        slice.forEach(function (k) {
+          h += '<tr>' + D.rows[k].map(function (c, j) {
+            const u = String(c).toUpperCase().replace(/\s+/g, '');
+            const cl = j === NCI.status ? (u === 'OPEN' ? 'c-bad' : u === 'CLOSED' ? 'c-ok' : '')
+              : j === NCI.tat ? (u.indexOf('OOT') === 0 ? 'c-bad' : u.indexOf('INTAT') === 0 ? 'c-ok' : '') : '';
+            return '<td' + (cl ? ' class="' + cl + '"' : '') + ' title="' + esc(c) + '">' + esc(c) + '</td>';
+          }).join('') + '</tr>';
+        });
+        h += '</tbody></table>';
+      }
+      $('nctab').innerHTML = h;
+      $('ncinfo').innerHTML = idx.length + ' of ' + D.total + ' rows match' +
+        (D.truncated ? '. The table holds the newest ' + D.rows.length + ' rows; save the Google Sheet to get all of them.' : '.') +
+        (NC.url ? ' <a href="' + esc(NC.url) + '" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Open the saved sheet</a>' : '');
+      $('ncpg').innerHTML = idx.length > NC.per
+        ? '<button class="filter-btn" id="npv"' + (NC.page ? '' : ' disabled') + '>Previous</button><span>Page ' + (NC.page + 1) + ' of ' + pages + '</span><button class="filter-btn" id="nnx"' + (NC.page < pages - 1 ? '' : ' disabled') + '>Next</button>'
+        : '';
+      if ($('npv')) {
+        $('npv').onclick = function () { NC.page--; renderNC(); $('nctab').scrollTop = 0; };
+        $('nnx').onclick = function () { NC.page++; renderNC(); $('nctab').scrollTop = 0; };
+      }
+    }
+
+    function exportNC() {
+      if (!activeToken) return;
+      const b = $('nc-export');
+      b.disabled = true;
+      b.innerHTML = '<span class="spinner"></span> Saving…';
+      google.script.run
+        .withSuccessHandler(function (r) {
+          b.disabled = false; b.innerText = 'Save as one Google Sheet';
+          if (r && r.success) {
+            NC.url = r.url;
+            showToast('Saved ' + r.rows + ' rows to one Google Sheet');
+            if (currentModuleKey === NC_KEY && NC.D) renderNC();
+          } else {
+            showToast((r && r.error) || 'Could not save the sheet.', true);
+          }
+        })
+        .withFailureHandler(function () {
+          b.disabled = false; b.innerText = 'Save as one Google Sheet';
+          showToast('Network error while saving.', true);
+        })
+        .exportAllNCData(activeToken);
+    }
+
+    /* ============================================================
+       AI ANALYST
+    ============================================================ */
+    function fmtAI(text) {
+      const lines = esc(text).split(/\r?\n/);
+      let html = '', inList = false;
+      lines.forEach(function (ln) {
+        const t = ln.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        const m = t.match(/^\s*[-•]\s+(.*)$/);
+        if (m) {
+          if (!inList) { html += '<ul>'; inList = true; }
+          html += '<li>' + m[1] + '</li>';
+        } else {
+          if (inList) { html += '</ul>'; inList = false; }
+          if (t.trim()) html += '<p>' + t + '</p>';
+        }
+      });
+      if (inList) html += '</ul>';
+      return html || '<p></p>';
+    }
+
+    function aiAdd(kind, html) {
+      const box = $('ai-msgs');
+      const div = document.createElement('div');
+      div.className = 'ai-msg ' + kind;
+      div.innerHTML = html;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+
+    function aiSuggestions() {
+      const base = ['Which brand is most at risk of missing target?', 'What changed compared with last month?', 'Which branches have the most open NCs?', 'Which open NCs should we chase first?'];
+      if (isAdmin()) base.push('Which OM needs the most support?');
+      return base.slice(0, 4);
+    }
+
+    function toggleAI(force) {
+      if (isUser() || !activeToken) return;
+      const p = $('ai-panel');
+      const open = typeof force === 'boolean' ? force : !p.classList.contains('open');
+      p.classList.toggle('open', open);
+      if (!open) return;
+      if (!$('ai-msgs').children.length) {
+        if (aiEnabled) {
+          aiAdd('bot', fmtAI('Hi ' + (activeName || '') + '. Ask me about compliance, open NCs, TAT risk or branches. I only see the data your login can see.'));
+        } else {
+          aiAdd('err', fmtAI(isAdmin()
+            ? 'The analyst is not switched on yet. Add a script property named ANTHROPIC_API_KEY (Project Settings > Script properties), then reload.'
+            : 'The analyst is not switched on yet. Ask your admin to enable it.'));
+        }
+      }
+      $('ai-chips').innerHTML = aiEnabled ? aiSuggestions().map(function (s) { return '<button type="button" data-q="' + esc(s) + '">' + esc(s) + '</button>'; }).join('') : '';
+      setTimeout(function () { $('ai-input').focus(); }, 80);
+    }
+
+    function submitAI(e) {
+      if (e) e.preventDefault();
+      const inp = $('ai-input');
+      const q = inp.value.trim();
+      if (!q) return false;
+      inp.value = '';
+      sendAI(q);
+      return false;
+    }
+
+    function sendAI(q) {
+      if (aiBusy || !activeToken) return;
+      aiBusy = true;
+      $('ai-chips').innerHTML = '';
+      $('ai-send').disabled = true;
+      aiAdd('user', '<p>' + esc(q) + '</p>');
+      const typing = aiAdd('bot ai-typing', '<span></span><span></span><span></span>');
+      const done = function () { aiBusy = false; $('ai-send').disabled = false; };
+      google.script.run
+        .withSuccessHandler(function (r) {
+          typing.remove(); done();
+          if (r && r.error === 'SESSION_EXPIRED') { sessionExpired(); return; }
+          if (!r || r.error || !r.answer) {
+            const msg = {
+              NO_KEY: 'The analyst is not switched on yet. An admin needs to add ANTHROPIC_API_KEY in Script properties.',
+              RATE_LIMIT: 'You have reached the hourly question limit. Try again a little later.',
+              FORBIDDEN: 'Your login cannot use the analyst.',
+              EMPTY: 'Type a question first.'
+            }[r && r.error] || 'The analyst could not answer just now. Please try again.';
+            aiAdd('err', '<p>' + esc(msg) + '</p>');
+            return;
+          }
+          aiHist.push({ role: 'user', content: q });
+          aiHist.push({ role: 'assistant', content: r.answer });
+          if (aiHist.length > 12) aiHist = aiHist.slice(-12);
+          aiAdd('bot', fmtAI(r.answer));
+        })
+        .withFailureHandler(function () {
+          typing.remove(); done();
+          aiAdd('err', '<p>Network error. Please try again.</p>');
+        })
+        .askCopilot(activeToken, q, aiHist.slice(-6), selectedMonth);
+    }
+
+    /* ============================================================
+       AUTH
+    ============================================================ */
+    function setLoginBusy(busy) {
+      const b = $('login-btn');
+      b.disabled = busy;
+      b.innerHTML = busy ? '<span class="spinner"></span> Authenticating…' : 'Sign In';
+    }
+
+    function setProfile(role, name) {
+      const initials = String(name || '').split(/\s+/).filter(Boolean).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase() || 'U';
+      const note = $('scope-note');
+      note.style.display = 'none';
+      if (role === 'admin') {
+        $('profile-name').innerText = 'Administrator';
+        $('profile-role').innerText = 'Full Access';
+        $('profile-avatar').innerText = 'AD';
+      } else if (role === 'rm') {
+        $('profile-name').innerText = name;
+        $('profile-role').innerText = 'RM · Your NCs';
+        $('profile-avatar').innerText = initials;
+        note.innerText = 'Your NCs only'; note.style.display = '';
+      } else if (role === 'om') {
+        $('profile-name').innerText = name;
+        $('profile-role').innerText = 'OM · Your branches';
+        $('profile-avatar').innerText = initials;
+        note.innerText = 'Your branches only'; note.style.display = '';
+      } else {
+        $('profile-name').innerText = 'Standard User';
+        $('profile-role').innerText = 'Audit & Publish Only';
+        $('profile-avatar').innerText = 'US';
+      }
+    }
+
+    function handleLogin() {
+      const user = $('username').value.trim();
+      const pass = $('password').value;
+      const errorDiv = $('error-message');
+      if (!user || !pass) { errorDiv.innerText = 'Enter your Login ID and password.'; return; }
+      errorDiv.innerText = '';
+      setLoginBusy(true);
+
+      google.script.run
+        .withSuccessHandler(function (response) {
+          setLoginBusy(false);
+          if (!response || !response.success) {
+            errorDiv.innerText = (response && response.message) || 'Login failed.';
+            return;
+          }
+          activeToken = response.token;
+          activeRole = response.role;
+          activeName = response.name;
+
+          document.body.setAttribute('data-role', response.role);
+          document.body.classList.add('authed');
+          document.body.classList.toggle('has-tabs', canTabs());
+          $('brand-nav').style.display = canTabs() ? '' : 'none';
+          setProfile(response.role, response.name);
+
+          $('password').value = '';
+          currentView = 'overview';
+          selectedMonth = 'ALL';
+          availableMonths = [];
+          populateMonthFilter([], 'ALL');
+          currentModuleKey = null;
+          showPane('home');
+          buildTabs();
+          buildSidebar();
+          setActiveNav();
+          updateLiveHeader(response.name);
+          fetchDashboardLiveUpdates();
+          if (refreshTimer) clearInterval(refreshTimer);
+          refreshTimer = setInterval(function () { if (!document.hidden) fetchDashboardLiveUpdates(); }, REFRESH_MS);
+        })
+        .withFailureHandler(function () {
+          setLoginBusy(false);
+          errorDiv.innerText = 'Network failure. Please try again.';
+        })
+        .verifyCredentials(user, pass);
+    }
+
+    function handleSignOut(silent) {
+      if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+      if (activeToken && silent !== true) { try { google.script.run.signOut(activeToken); } catch (e) {} }
+      activeToken = ''; activeRole = ''; activeName = '';
+      globalStatsData = null;
+      globalPeople = null;
+      globalRisk = null;
+      globalGeo = { branches: [], mapped: 0, total: 0 };
+      globalInsights = [];
+      aiEnabled = false; aiHist = []; aiBusy = false;
+      geoFitted = false; geoMode = 'pins';
+      if (geoLayer) geoLayer.clearLayers();
+      selectedMonth = 'ALL';
+      availableMonths = [];
+      populateMonthFilter([], 'ALL');
+      NC = { D: null, H: [], busy: false, f: ncBlankFilters(), page: 0, per: 100, url: '' };
+      $('nc-body').innerHTML = '';
+      $('ai-msgs').innerHTML = '';
+      $('ai-chips').innerHTML = '';
+      $('ai-panel').classList.remove('open');
+      $('cmp-body').innerHTML = '<p class="drv-empty">Pick two different months and press Compare.</p>';
+      $('lb-body').innerHTML = '';
+      $('drawer-body').innerHTML = '';
+      closeDrawer();
+      destroyCharts();
+      toggleSidebar(false);
+      toggleShortcuts(false);
+
+      document.body.removeAttribute('data-role');
+      document.body.classList.remove('authed', 'has-tabs');
+      $('scope-warn').style.display = 'none';
+      showPane('home');
+      $('people-card').style.display = 'none';
+      $('risk-section').style.display = 'none';
+      $('username').value = '';
+      $('password').value = '';
+      $('error-message').innerText = '';
+      ['stat-completed', 'stat-open-ncs', 'stat-closed-ncs', 'stat-intat', 'stat-oot'].forEach(function (id) {
+        const el = $(id); el.classList.add('loading'); el.dataset.v = ''; el.innerText = '0';
+      });
+      $('stat-compliance').dataset.v = '';
+      $('ai-summary-text').innerText = 'Loading automated system insights…';
+      $('notice-list').innerHTML = '<tr><td colspan="4" class="empty-row"><span class="spinner dark"></span>&nbsp; Loading system announcements…</td></tr>';
+      $('last-updated-text').innerText = 'Syncing…';
+      currentView = 'overview';
+      currentModuleKey = null;
+    }
+
+    /* ============================================================
+       EXPORT
+    ============================================================ */
+    function exportToPDF() {
+      if (currentModuleKey === NC_KEY) {
+        if (!NC.D) { showToast('NC data is still loading.', true); return; }
+        runPdf($('nc-view'), 'All_NCs_Report.pdf');
+        return;
+      }
+      if (!globalStatsData) { showToast('Dashboard is still loading.', true); return; }
+      if (currentModuleKey !== null) { showHome(); setTimeout(runExport, 500); } else { runExport(); }
+    }
+
+    function runPdf(el, filename) {
+      const exportIcon = $('export-icon');
+      exportIcon.classList.add('spin-animation');
+      document.body.classList.add('pdfing');
+      const opt = {
+        margin: 0.3,
+        filename: filename,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: cssVar('--bg') },
+        jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }
+      };
+      return html2pdf().set(opt).from(el).save().catch(function () {
+        showToast('PDF generation failed.', true);
+      }).then(function () {
+        document.body.classList.remove('pdfing');
+        exportIcon.classList.remove('spin-animation');
+      });
+    }
+
+    function runExport() {
+      const viewKey = currentView;
+      const monthKey = selectedMonth;
+      const label = VIEWS[viewKey].label.replace(/\s+/g, '_');
+      const monthSuffix = monthKey !== 'ALL' ? '_' + monthKey : '';
+
+      runPdf($('home-view'), label + monthSuffix + '_Compliance_Report.pdf');
+
+      google.script.run
+        .withSuccessHandler(function (response) {
+          if (response && response.success) showToast('Report backed up to Google Drive!');
+          else showToast((response && response.error) || 'Backup failed.', true);
+        })
+        .withFailureHandler(function () { showToast('Network error during backup.', true); })
+        .saveReportData(viewKey, activeToken, monthKey);
+    }
+
+    /* ============================================================
+       INIT
+    ============================================================ */
+    document.addEventListener('DOMContentLoaded', function () {
+      hydrateIcons();
+      initTheme();
+      updateLiveHeader('Admin');
+
+      ['username', 'password'].forEach(function (id) {
+        $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') handleLogin(); });
+      });
+
+      // Brand list: click a row to jump to that brand (admin, RM, OM)
+      $('brand-list').addEventListener('click', function (e) {
+        if (!canTabs()) return;
+        const row = e.target.closest('.brand-row');
+        if (row) switchDashboardView(row.dataset.view);
+      });
+
+      // Any element with data-bkey (risk rows, leaderboard rows, branch movers) opens that branch's scorecard
+      document.addEventListener('click', function (e) {
+        const el = e.target.closest && e.target.closest('[data-bkey]');
+        if (el && el.dataset.bkey) openBranch(el.dataset.bkey);
+      });
+
+      // AI suggestion chips
+      $('ai-chips').addEventListener('click', function (e) {
+        const b = e.target.closest('button[data-q]');
+        if (b) sendAI(b.dataset.q);
+      });
+
+      // Arrow-key navigation across brand tabs
+      $('brand-tabs').addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        const keys = Object.keys(VIEWS);
+        let i = keys.indexOf(currentView);
+        i = e.key === 'ArrowRight' ? (i + 1) % keys.length : (i - 1 + keys.length) % keys.length;
+        e.preventDefault();
+        switchDashboardView(keys[i]);
+        const nb = document.querySelector('#brand-tabs .seg-btn[data-view="' + keys[i] + '"]');
+        if (nb) nb.focus();
+      });
+
+      // Global keyboard shortcuts
+      document.addEventListener('keydown', function (e) {
+        if (!document.body.classList.contains('authed')) return;
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const tag = (e.target && e.target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') { if (e.key === 'Escape') e.target.blur(); return; }
+        const k = e.key;
+        if (k === 'Enter' && e.target && e.target.dataset && e.target.dataset.bkey) { openBranch(e.target.dataset.bkey); return; }
+        if (k === 'Escape') { toggleShortcuts(false); toggleSidebar(false); closeDrawer(); toggleAI(false); return; }
+        if (k === '?') { e.preventDefault(); toggleShortcuts(); return; }
+        if (k === 't' || k === 'T') { toggleTheme(); return; }
+        if (k === 'e' || k === 'E') { exportToPDF(); return; }
+        if ((k === 'm' || k === 'M') && (currentModuleKey === null || currentModuleKey === GEO_KEY)) {
+          const mf = $(currentModuleKey === GEO_KEY ? 'geo-month' : 'month-filter');
+          if (mf) { e.preventDefault(); mf.focus(); }
+          return;
+        }
+        if (/^[1-8]$/.test(k)) {
+          if (canTabs()) {
+            const v = Object.keys(VIEWS)[parseInt(k, 10) - 1];
+            if (v) switchDashboardView(v);
+          }
+          return;
+        }
+        if (isUser()) return;
+        if (k === 'a' || k === 'A') { e.preventDefault(); toggleAI(); return; }
+        if (k === 'g' || k === 'G') { openGeo(); return; }
+        if (k === 'r' || k === 'R') {
+          if (currentModuleKey === null || currentModuleKey === NC_KEY || currentModuleKey === GEO_KEY) manualRefresh();
+          return;
+        }
+        if (k === '/') {
+          if (currentModuleKey === NC_KEY) {
+            const q = $('ncq'); if (q) { e.preventDefault(); q.focus(); }
+          } else if (currentModuleKey === null && isAdmin()) {
+            e.preventDefault();
+            const s = $('notice-search');
+            if (s) { s.focus(); if (s.scrollIntoView) s.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+          }
+          return;
+        }
+      });
+
+      // Keyboard activation for icon buttons
+      document.querySelectorAll('.icon-btn[role="button"]').forEach(function (b) {
+        b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.click(); } });
+      });
+
+      // Cursor hint on bars
+      const cc = $('complianceChart');
+      cc.addEventListener('mousemove', function (e) {
+        if (!charts.trend) return;
+        const pts = charts.trend.getElementsAtEventForMode(e, 'nearest', { intersect: true }, false);
+        cc.style.cursor = pts.length ? 'pointer' : 'default';
+      });
+    });
+  </script>
+</body>
+</html>
