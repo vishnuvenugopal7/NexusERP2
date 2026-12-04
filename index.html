@@ -10,18 +10,23 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="NEXUS">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="apple-touch-icon" href="https://upload.wikimedia.org/wikipedia/commons/c/c2/V_icon.png">
   <link rel="manifest" href='data:application/manifest+json,{"name":"NEXUS Dashboard","short_name":"Vertix","display":"standalone","background_color":"#f2f5fc","theme_color":"#1941d4"}'>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="manifest" href='data:application/manifest+json,{"name":"NEXUS Dashboard","short_name":"Vertix","display":"standalone","background_color":"#f2f5fc","theme_color":"#1941d4"}'>
 
   <!-- External Libraries -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="manifest" href='data:application/manifest+json,{"name":"NEXUS Dashboard","short_name":"Vertix","display":"standalone","background_color":"#f2f5fc","theme_color":"#1941d4"}'>
 
   <style>
     /* ============ DESIGN TOKENS: Royal Blue + White ============ */
@@ -2701,6 +2706,18 @@
         cc.style.cursor = pts.length ? 'pointer' : 'default';
       });
     });
+    function handleLogin() {
+  if (typeof google === 'undefined' || !google.accounts) {
+    console.warn('Google Identity Services script has not finished loading yet.');
+    alert('Authentication service is still loading. Please try again in a moment.');
+    return;
+  }
+
+  // Your existing google.accounts.id... or oauth2 code here
+}
+    
   </script>
+
+  
 </body>
 </html>
